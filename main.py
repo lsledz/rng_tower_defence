@@ -15,7 +15,7 @@ BIG = pygame.font.SysFont('arial', 28, bold=True)
 
 BG=(14,18,28); PANEL=(23,29,42); PANEL2=(34,42,58); WHITE=(235,240,250)
 GOLD=(255,207,65); GREEN=(75,210,125); RED=(235,75,80); CYAN=(70,205,240)
-RARITIES=['Common','Uncommon','Rare','Super','Epic','Ultra','Legendary','Mythic','Ancient','Divine','Celestial','Void','Omega','Infinity']
+RARITIES=['Common','Uncommon','Rare','Super','Epic','Ultra','Legendary','Mythic','Ancient','Divine','Celestial','Void','Omega','Infinity','Deep Dark']
 DATA={
  'Common':dict(chance=42,damage=12,range=115,rate=1.0,color=(175,185,195)),
  'Uncommon':dict(chance=23,damage=18,range=128,rate=1.15,color=(80,220,120)),
@@ -30,7 +30,8 @@ DATA={
  'Celestial':dict(chance=.25,damage=430,range=295,rate=3.4,color=(255,225,255)),
  'Void':dict(chance=.15,damage=600,range=315,rate=3.7,color=(130,65,210)),
  'Omega':dict(chance=.1,damage=850,range=335,rate=4.0,color=(255,90,30)),
- 'Infinity':dict(chance=.05,damage=1200,range=360,rate=4.5,color=(255,255,255))}
+ 'Infinity':dict(chance=.05,damage=1200,range=360,rate=4.5,color=(255,255,255)),
+ 'Deep Dark':dict(chance=.0005,damage=5000,range=410,rate=5.0,color=(185,65,255))}
 # Each rarity has multiple unit variants. Modifiers are applied when the tower is placed.
 UNIT_POOL={
  'Common':[('Basic Turret',1.0,1.0,1.0),('Rapid Shooter',.65,.85,1.65),('Guard Cannon',1.35,.9,.75),('Mini Gun',.55,.82,2.0),('Burst Turret',.85,1.0,1.35),('Shortbow',.9,1.05,1.15)],
@@ -46,18 +47,20 @@ UNIT_POOL={
  'Celestial':[('Star Breaker',2.0,1.5,.75),('Comet Rain',1.35,1.35,1.0),('Astral Sniper',2.8,1.75,.55),('Supernova Array',2.4,1.6,.7),('Starlight Engine',1.5,1.8,1.1)],
  'Void':[('Void Reaper',2.2,1.5,.75),('Black Hole',1.5,1.6,.85),('Dark Matter',2.6,1.25,.6),('Rift Devourer',2.8,1.5,.65),('Entropy Cannon',2.0,1.7,.8)],
  'Omega':[('Omega Cannon',2.5,1.6,.7),('World Ender',3.0,1.35,.55),('Overdrive',1.5,1.35,1.4),('Omega Singularity',2.8,1.8,.7),('Reality Breaker',3.4,1.5,.5)],
- 'Infinity':[('Infinity Core',3.0,1.8,.7),('Time Breaker',2.0,1.75,1.0),('God Slayer',3.2,1.45,.55),('Omniverse Cannon',3.6,1.9,.55),('Absolute Zero',2.5,1.8,.75),('Dark Knight',3.5,1.45,.333)]}
+ 'Infinity':[('Infinity Core',3.0,1.8,.7),('Time Breaker',2.0,1.75,1.0),('God Slayer',3.2,1.45,.55),('Omniverse Cannon',3.6,1.9,.55),('Absolute Zero',2.5,1.8,.75)],
+ 'Deep Dark':[('Dark Knight',3.5,1.45,.333),('Abyss Warden',3.2,1.7,.65),('Void Monarch',4.0,1.9,.55)]}
 MAPS={
  'Green Valley':{'rank':'Easy','enemy_mult':0.82,'path':[(0,170),(170,170),(170,390),(360,390),(360,140),(545,140),(545,500),(720,500)],'ground':(30,78,48),'road':((105,80,52),(170,140,100))},
  'Frozen Kingdom':{'rank':'Medium','enemy_mult':1.30,'path':[(0,220),(160,220),(160,120),(340,120),(340,440),(520,440),(520,250),(720,250)],'ground':(120,170,195),'road':((80,115,140),(180,215,230))},
  'Volcanic Lands':{'rank':'Hard','enemy_mult':1.75,'path':[(0,150),(180,150),(180,500),(390,500),(390,230),(560,230),(560,570),(720,570)],'ground':(65,32,28),'road':((90,48,38),(175,95,65))},
- 'Void Realm':{'rank':'Super Hard','enemy_mult':2.35,'path':[(0,490),(155,490),(155,200),(350,200),(350,560),(535,560),(535,120),(720,120)],'ground':(32,25,55),'road':((55,40,80),(130,100,155))}}
+ 'Void Realm':{'rank':'Super Hard','enemy_mult':2.35,'path':[(0,490),(155,490),(155,200),(350,200),(350,560),(535,560),(535,120),(720,120)],'ground':(32,25,55),'road':((55,40,80),(130,100,155))},
+ 'Ultra Hard':{'rank':'Ultra Hard','enemy_mult':2.50,'path':[(0,120),(150,120),(150,570),(310,570),(310,170),(470,170),(470,520),(620,520),(620,270),(720,270)],'ground':(18,10,26),'road':((45,25,55),(115,75,140))}}
 selected_map='Green Valley'
 PATH=MAPS[selected_map]['path']
 map_enemy_mult=MAPS[selected_map]['enemy_mult']
-map_select_buttons=[pygame.Rect(205,210+i*88,590,68) for i in range(4)]
-map_select_start=pygame.Rect(205,590,285,52)
-map_select_back=pygame.Rect(510,590,285,52)
+map_select_buttons=[pygame.Rect(205,198+i*72,590,60) for i in range(5)]
+map_select_start=pygame.Rect(205,570,285,48)
+map_select_back=pygame.Rect(510,570,285,48)
 map_menu_selection='Green Valley'
 SAVE_FILE='rng_td_save.json'  # legacy filename
 SAVE_SLOTS=5
@@ -78,13 +81,14 @@ inventory={r:0 for r in RARITIES}; towers=[]; enemies=[]; bullets=[]; particles=
 msg='Roll a tower, then click grass to place it!'; msg_time=4
 wave_active=False; to_spawn=0; spawn_timer=0; boss_wave=False; game_over=False
 roll_cost=50; damage_bonus=0; shop_level=0; roll_anim=0; roll_result='Common'; roll_final='Common'; roll_tick=0
-permanent_luck=0.0; booster_luck=0.0; booster_rolls_left=0
+permanent_luck=0.0; dpd_luck=0.0; deep_dark_essence=0; dk_upgrade_level=0; dd_ascensions={'Dark Knight':0,'Abyss Warden':0,'Void Monarch':0}; ultra_unit_unlocked=False; booster_luck=0.0; booster_rolls_left=0
 BOOSTER_TYPES=['Damage Beacon','Speed Beacon','Range Beacon','Luck Beacon','Gold Beacon']
 BOOSTER_COLORS={'Damage Beacon':(255,105,80),'Speed Beacon':(80,220,255),'Range Beacon':(255,210,90),'Luck Beacon':(190,110,255),'Gold Beacon':(255,190,60)}
 booster_inventory={name:0 for name in BOOSTER_TYPES}; booster_towers=[]; selected_booster=None; pending_boosters=[]; MAX_BOOSTERS=5
 pending_towers=[]; delete_mode=False; cutscene_timer=0; cutscene_title=''; cutscene_color=GOLD
 craters=[]
 roll_btn=pygame.Rect(18,17,142,44); wave_btn=pygame.Rect(174,17,160,44)
+skip_wave_btn=pygame.Rect(680,16,125,48)
 panel=pygame.Rect(735,92,250,606)
 delete_mode_btn=pygame.Rect(755,505,102,24); merge_btn=pygame.Rect(865,505,100,24)
 merge_all_btn=pygame.Rect(755,533,102,24); roll_max_btn=pygame.Rect(865,533,100,24)
@@ -94,9 +98,14 @@ cash_roll_btn=pygame.Rect(820,14,165,52)
 speed_btn=pygame.Rect(755,686,210,26)
 game_speed=1
 speed_levels=[1,2,3]
-booster_roll_btn=pygame.Rect(755,625,210,25); buy_luck_btn=pygame.Rect(755,655,210,25)
+booster_roll_btn=pygame.Rect(755,608,210,24); sacrifice_btn=pygame.Rect(18,620,320,26); buy_luck_btn=pygame.Rect(755,650,210,24); buy_dpd_luck_btn=pygame.Rect(18,652,320,26)
 # Main menu buttons and state
 state='menu'
+dk_upgrade_level=0
+ascension_target='Dark Knight'
+dk_upgrade_menu_btn=pygame.Rect(18,684,320,26)
+dk_upgrade_back_btn=pygame.Rect(350,610,300,48)
+dk_upgrade_buy_btn=pygame.Rect(350,530,300,56)
 menu_continue=pygame.Rect(350,220,300,52)
 menu_new=pygame.Rect(350,282,300,52)
 menu_slots=pygame.Rect(350,344,300,52)
@@ -126,7 +135,7 @@ def save_game(slot=None):
     filename=slot_filename(slot)
     data={'money':money,'base_hp':base_hp,'wave':wave,'kills':kills,'inventory':inventory,'difficulty':difficulty,'map':selected_map,
           'damage_bonus':damage_bonus,'shop_level':shop_level,'roll_cost':roll_cost,
-          'permanent_luck':permanent_luck,
+          'permanent_luck':permanent_luck,'dpd_luck':dpd_luck,'deep_dark_essence':deep_dark_essence,'dk_upgrade_level':dk_upgrade_level,'dd_ascensions':dd_ascensions,'ultra_unit_unlocked':ultra_unit_unlocked,
           'placed_towers':[{'x':t.x,'y':t.y,'rarity':t.rarity,'unit':t.unit_name} for t in towers],
           'booster_inventory':booster_inventory, 'placed_boosters':[{'x':b.x,'y':b.y,'type':b.kind} for b in booster_towers]}
     try:
@@ -136,7 +145,7 @@ def save_game(slot=None):
     except OSError as exc: say(f'Save failed: {exc}'); return False
 
 def load_game(slot=None):
-    global money,base_hp,wave,kills,damage_bonus,shop_level,roll_cost,pending_towers,pending_boosters,difficulty,current_slot,permanent_luck,selected_map,PATH,map_enemy_mult
+    global money,base_hp,wave,kills,damage_bonus,shop_level,roll_cost,pending_towers,pending_boosters,difficulty,current_slot,permanent_luck,dpd_luck,deep_dark_essence,dk_upgrade_level,dd_ascensions,ultra_unit_unlocked,selected_map,PATH,map_enemy_mult
     slot=slot or current_slot
     if not isinstance(slot, int) or slot < 1 or slot > SAVE_SLOTS:
         say('Invalid save slot!'); return False
@@ -157,6 +166,9 @@ def load_game(slot=None):
         damage_bonus=max(0,int(d.get('damage_bonus',0))); shop_level=max(0,int(d.get('shop_level',0)))
         roll_cost=max(25,int(d.get('roll_cost',50)))
         permanent_luck=max(0.0,min(1.0,float(d.get('permanent_luck',0.0))))
+        dpd_luck=max(0.0,min(1.0,float(d.get('dpd_luck',d.get('dk_luck',0.0)))))
+        deep_dark_essence=max(0,int(d.get('deep_dark_essence',d.get('dark_essence',0)))); dk_upgrade_level=max(0,min(5,int(d.get('dk_upgrade_level',0)))); dd_ascensions={n:max(0,min(5,int(d.get('dd_ascensions',{}).get(n, dk_upgrade_level if n=='Dark Knight' else 0)))) for n in ('Dark Knight','Abyss Warden','Void Monarch')}; ultra_unit_unlocked=bool(d.get('ultra_unit_unlocked',False));
+        if ultra_unit_unlocked and not any(v[0]=='Eclipse Sovereign' for v in UNIT_POOL['Deep Dark']): UNIT_POOL['Deep Dark'].append(('Eclipse Sovereign',6.0,2.2,.45))
         saved=d.get('placed_towers',[])
         pending_towers=saved if isinstance(saved,list) else []
         booster_inventory.clear(); booster_inventory.update({name:0 for name in BOOSTER_TYPES})
@@ -176,8 +188,10 @@ def current_luck():
     return min(1.5, permanent_luck + booster_luck + placed_luck)
 
 def rarity_weights_with_luck():
-    # Luck is targeted only at Dark Knight; it does not alter rarity roll chances.
-    return [DATA[r]['chance'] for r in RARITIES]
+    # Luck boosts rarer tiers progressively, while keeping Dark Knight's
+    # separate Infinity-variant bonus as well.
+    luck=current_luck()
+    return [DATA[r]['chance'] * (1.0 + luck * i) for i, r in enumerate(RARITIES)]
 
 def consume_booster_roll():
     global booster_rolls_left, booster_luck
@@ -229,7 +243,82 @@ def buy_luck():
     if money<cost:
         say('Luck upgrade costs 1,000 gold!'); return
     money-=cost; permanent_luck=min(1.0,permanent_luck+increase)
-    say(f'DARK KNIGHT LUCK: +{int(permanent_luck*100)}% (boosts Dark Knight chance inside Infinity)!')
+    say(f'LUCK: +{int(permanent_luck*100)}% (boosts rarity rolls)!')
+
+def sacrifice_infinity():
+    global deep_dark_essence
+    if inventory.get('Infinity',0)<3:
+        say('Sacrifice requires 3 Infinity towers in your inventory!'); return
+    inventory['Infinity']-=3
+    deep_dark_essence+=1
+    say('Sacrifice complete: +1 Deep Dark Essence!')
+
+def buy_dpd_luck():
+    global deep_dark_essence, dpd_luck
+    if dpd_luck>=1.0:
+        say('Deep Dark Luck is maxed at +100%!'); return
+    if deep_dark_essence<1:
+        say('Deep Dark Luck upgrade costs 1 Deep Dark Essence!'); return
+    deep_dark_essence-=1
+    dpd_luck=min(1.0,dpd_luck+0.05)
+    say(f'DPD LUCK upgraded to +{int(dpd_luck*100)}%!')
+
+def upgrade_dark_knight(unit_name='Dark Knight'):
+    global deep_dark_essence,dk_upgrade_level,dd_ascensions
+    if unit_name not in dd_ascensions: return
+    level=dd_ascensions[unit_name]
+    if level>=5:
+        say(f'{unit_name} is fully ascended!'); return
+    cost=10
+    if deep_dark_essence<cost:
+        say('Ascension costs 10 Deep Dark Essence!'); return
+    deep_dark_essence-=cost; dd_ascensions[unit_name]=level+1
+    dk_upgrade_level=dd_ascensions['Dark Knight']
+    for tower in towers:
+        if tower.unit_name==unit_name:
+            base_damage=DATA['Deep Dark']['damage']*tower.damage_mult
+            tower.damage=int(base_damage*(1.5**min(dd_ascensions[unit_name],4)))
+    if level+1==5: say(f'{unit_name} FINAL ASCENSION: new ability unlocked!')
+    else: say(f'{unit_name} ASCENSION {level+1}/5: damage x{1.5**(level+1):.2f}!')
+
+def fuse_deep_dark_ascensions():
+    global ultra_unit_unlocked, selected
+    if not all(dd_ascensions[n]>=5 for n in dd_ascensions):
+        say('All 3 Deep Dark units need Ascension 5!'); return
+    if ultra_unit_unlocked:
+        say('Ultra unit fusion is already unlocked!'); return
+    ultra_unit_unlocked=True
+    if not any(v[0]=='Eclipse Sovereign' for v in UNIT_POOL['Deep Dark']):
+        UNIT_POOL['Deep Dark'].append(('Eclipse Sovereign',6.0,2.2,.45))
+    # Fusion now grants a Deep Dark token and auto-selects it; the next placement is guaranteed to be Eclipse Sovereign.
+    inventory['Deep Dark']+=1
+    selected='Deep Dark'
+    say('FUSION COMPLETE: 1 ECLIPSE SOVEREIGN granted! Place your selected Deep Dark tower.')
+
+def draw_dark_knight_upgrade_menu():
+    overlay=pygame.Surface((WIDTH,HEIGHT),pygame.SRCALPHA); overlay.fill((5,3,15,225)); screen.blit(overlay,(0,0))
+    title=BIG.render('DEEP DARK — ASCENSIONS',True,(205,100,255)); screen.blit(title,title.get_rect(center=(WIDTH//2,125)))
+    draw_text(f'DEEP DARK ESSENCE: {deep_dark_essence}',410,165,(225,190,255),FONT)
+    unit_names=('Dark Knight','Abyss Warden','Void Monarch')
+    for i,name in enumerate(unit_names):
+        level=dd_ascensions[name]; y=225+i*78
+        draw_text(('▶ ' if name==ascension_target else '')+f'{name}: {level}/5',270,y,(225,190,255),FONT)
+        for n in range(5):
+            x=475+n*48; col=(90,35,130) if n<level else (35,30,45)
+            pygame.draw.rect(screen,col,pygame.Rect(x,y-4,38,32),border_radius=6)
+            pygame.draw.rect(screen,(205,110,255) if n<level else (100,100,120),pygame.Rect(x,y-4,38,32),2,border_radius=6)
+            draw_text(str(n+1),x+13,y+4,(245,220,255),SMALL)
+    draw_text('Each level: +50% damage | Level 5 unlocks a unique final ability',240,465,(220,200,255),SMALL)
+    pygame.draw.rect(screen,(105,40,150),dk_upgrade_buy_btn,border_radius=10); pygame.draw.rect(screen,(220,175,255),dk_upgrade_buy_btn,2,border_radius=10)
+    txt=FONT.render(f'ASCEND {ascension_target.upper()} (10 ESS)',True,WHITE); screen.blit(txt,txt.get_rect(center=dk_upgrade_buy_btn.center))
+    fuse_rect=pygame.Rect(350,465,300,50)
+    ready=all(dd_ascensions[n]>=5 for n in unit_names)
+    pygame.draw.rect(screen,(100,70,150) if ready else (45,40,55),fuse_rect,border_radius=10); pygame.draw.rect(screen,(220,180,255) if ready else (100,100,120),fuse_rect,2,border_radius=10)
+    fusion_label='FUSE 3 ASCENSIONS → ULTRA UNIT' if ready else 'FUSION LOCKED: ASCEND ALL 3 TO 5'
+    txt=SMALL.render(fusion_label,True,WHITE); screen.blit(txt,txt.get_rect(center=fuse_rect.center))
+    pygame.draw.rect(screen,(45,70,105),dk_upgrade_back_btn,border_radius=10); pygame.draw.rect(screen,(220,175,255),dk_upgrade_back_btn,2,border_radius=10)
+    txt=FONT.render('BACK TO GAME',True,WHITE); screen.blit(txt,txt.get_rect(center=dk_upgrade_back_btn.center))
+    pygame.display.flip()
 
 def cash_farm_roll():
     global money
@@ -274,10 +363,29 @@ def cash_farm_roll():
 
 def merge_once(rarity,scene=True):
     global selected,cutscene_timer,cutscene_title,cutscene_color
-    if rarity not in RARITIES: return False
+    # Absolute terminal-rarity guard: never consume the last tier, regardless of caller.
+    terminal_rarity = RARITIES[-1]
+    if not isinstance(rarity,str) or rarity not in RARITIES:
+        if scene: say('Merge blocked: invalid rarity!')
+        return False
+    # Explicit, name-based hard lock: Deep Dark must never be consumed by merge.
+    if rarity == 'Deep Dark':
+        if scene: say('Deep Dark towers are permanently merge-locked!')
+        return False
     idx=RARITIES.index(rarity)
-    if idx>=len(RARITIES)-1 or inventory[rarity]<3: return False
-    inventory[rarity]-=3; nxt=RARITIES[idx+1]; inventory[nxt]+=1; selected=nxt
+    if idx >= len(RARITIES)-1 or rarity == terminal_rarity:
+        if scene: say(f'{terminal_rarity} is the final rarity and cannot be merged!')
+        return False
+    # Merge only valid non-terminal rarities with enough inventory.
+    if inventory.get(rarity,0) < 3: return False
+    nxt=RARITIES[idx+1]
+    # Deep Dark is fully merge-isolated: it cannot be consumed OR created by merging.
+    if nxt == 'Deep Dark':
+        if scene: say('Merge into Deep Dark is disabled! Deep Dark can only be obtained through rolls.')
+        return False
+    inventory[rarity]-=3
+    inventory[nxt]+=1
+    selected=nxt
     if scene:
         say(f'MERGED: 3 {rarity} -> 1 {nxt}!')
         cutscene_title=f'{nxt} UNLOCKED!' if idx>=3 else f'MERGE: {nxt}'
@@ -286,16 +394,25 @@ def merge_once(rarity,scene=True):
 
 def merge():
     if selected not in RARITIES: say('Select a rarity first!'); return
+    # Explicit UI-action guard for Deep Dark.
+    if selected == 'Deep Dark':
+        say('Deep Dark towers cannot be merged!'); return
+    # Button-level guard uses the last tier, not a hardcoded name.
+    if RARITIES.index(selected) == len(RARITIES)-1:
+        say(f'{selected} is the final rarity and cannot be merged!')
+        return
     if not merge_once(selected):
-        say(f'{RARITIES[-1]} is max rank!' if selected==RARITIES[-1] else f'Need 3 {selected} towers!')
+        say(f'Need 3 {selected} towers!')
 
 def merge_all():
     global selected,cutscene_timer,cutscene_title,cutscene_color
     count=0
-    # Low-to-high; newly created ranks are processed later in this same pass.
-    for r in RARITIES[:-1]:
+    # Iterate only through tiers before the final rarity; terminal tier is never consumed.
+    mergeable_rarities = [r for r in RARITIES if r != 'Deep Dark' and r != RARITIES[-1]]
+    for r in mergeable_rarities:
         while inventory[r]>=3:
-            merge_once(r,False); count+=1
+            if not merge_once(r,False): break
+            count+=1
     if count:
         highest=next((r for r in reversed(RARITIES) if inventory[r]),None)
         if highest:
@@ -305,6 +422,7 @@ def merge_all():
 
 def sell():
     global money
+    if selected == 'Deep Dark': say('Deep Dark cannot be sold!'); return
     if selected not in RARITIES or inventory[selected]<=0: say('Select an owned tower to sell!'); return
     refund=1; inventory[selected]-=1; money+=refund
     say(f'Sold {selected} for {refund} gold!')
@@ -353,8 +471,14 @@ class Enemy:
     def __init__(self,boss=False):
         self.x,selfy=PATH[0]; self.y=selfy; self.idx=1; self.boss=boss
         scale=difficulty_scale()
-        if boss and wave==50:
+        ultra_final = boss and selected_map=='Ultra Hard' and wave==100
+        legacy_final = boss and wave==50 and selected_map!='Ultra Hard'
+        if ultra_final:
+            self.final_boss=True; self.maxhp=(1000000+wave*25000)*scale; self.speed=24+wave*.35; self.reward=50000*scale; self.radius=58
+            self.boss_name='ULTRA FINAL BOSS'
+        elif legacy_final:
             self.final_boss=True; self.maxhp=(120000+wave*5000)*scale; self.speed=29+wave*.7; self.reward=12000*scale; self.radius=46
+            self.boss_name='FINAL BOSS'
         elif boss:
             self.final_boss=False; self.maxhp=(2200+wave*650)*scale; self.speed=34+wave*1.4; self.reward=(500+wave*45)*scale; self.radius=32
         else:
@@ -362,12 +486,13 @@ class Enemy:
         self.maxhp=int(self.maxhp); self.reward=int(self.reward)
         self.hp=float(self.maxhp); self.frozen=0.0
         self.boss_style=(wave//5)%5 if boss else 0
+        if boss and not hasattr(self,'boss_name'): self.boss_name='BOSS'
         self.boss_passive=('ALL PASSIVES' if self.final_boss else ('HASTE AURA' if wave==5 else random.choice(['HASTE AURA','REGEN','FRENZY','FORTIFIED'])) ) if boss else None
         self.passive_timer=0.0
         self.anim_clock=0.0
         self.base_speed=self.speed
     def update(self,dt):
-        global base_hp
+        global base_hp, game_over, wave_active
         self.anim_clock+=dt
         if self.boss:
             if self.final_boss or self.boss_passive=='REGEN': self.hp=min(self.maxhp,self.hp+self.maxhp*0.012*dt)
@@ -376,7 +501,14 @@ class Enemy:
         if self.frozen>0:
             self.frozen=max(0.0,self.frozen-dt)
             return True
-        if self.idx>=len(PATH): base_hp-=5 if self.boss else 1; return False
+        if self.idx>=len(PATH):
+            if self.final_boss:
+                base_hp=0
+                game_over=True
+                wave_active=False
+                say('THE FINAL BOSS DESTROYED YOUR BASE!',8)
+            else: base_hp-=5 if self.boss else 1
+            return False
         tx,ty=PATH[self.idx]; dx=tx-self.x; dy=ty-self.y; dist=math.hypot(dx,dy)
         speed=self.speed
         if any(t.unit_name=='Time Breaker' and math.hypot(t.x-self.x,t.y-self.y)<=t.range for t in towers): speed*=0.7
@@ -402,6 +534,25 @@ class Enemy:
             elif self.boss_passive=='FORTIFIED': pygame.draw.circle(screen,(160,190,220),p,self.radius+15,5)
             pygame.draw.circle(screen,(25,8,28),p,self.radius+9)
             pygame.draw.circle(screen,col,p,self.radius)
+            # Enhanced boss visuals: layered armor plates, eye glow, crown accents, and animated energy ring.
+            if self.final_boss:
+                pulse=1.0+0.06*math.sin(self.anim_clock*3.5)
+                pygame.draw.circle(screen,(8,4,20),p,int(self.radius*0.82),0)
+                pygame.draw.circle(screen,(185,55,255),p,int(self.radius*0.82),4)
+                pygame.draw.circle(screen,(245,215,255),p,int(self.radius*0.55),2)
+                pygame.draw.polygon(screen,(225,180,255),[(p[0],p[1]-int(self.radius*1.35*pulse)),(p[0]+int(self.radius*.35),p[1]-self.radius),(p[0],p[1]-int(self.radius*.72)),(p[0]-int(self.radius*.35),p[1]-self.radius)],3)
+                pygame.draw.line(screen,(255,100,240),(p[0]-self.radius*.65,p[1]-5),(p[0]+self.radius*.65,p[1]-5),5)
+                pygame.draw.line(screen,(250,230,255),(p[0]-self.radius*.55,p[1]-5),(p[0]+self.radius*.55,p[1]-5),2)
+                for side in (-1,1):
+                    eye=(p[0]+side*int(self.radius*.25),p[1]-int(self.radius*.12))
+                    pygame.draw.circle(screen,(255,65,220),eye,int(self.radius*.13))
+                    pygame.draw.circle(screen,(255,235,255),eye,max(2,int(self.radius*.06)))
+                pygame.draw.arc(screen,(185,45,255),(p[0]-self.radius*1.35,p[1]-self.radius*1.35,p[0]*0+2*self.radius*1.35,p[1]*0+2*self.radius*1.35),self.anim_clock*1.3,self.anim_clock*1.3+math.pi*1.5,5)
+            else:
+                # Regular bosses receive layered shoulder armor and a bright core.
+                pygame.draw.circle(screen,(25,8,28),p,int(self.radius*.62),0)
+                pygame.draw.circle(screen,(255,220,160),p,max(3,int(self.radius*.18)))
+                for side in (-1,1): pygame.draw.polygon(screen,(20,12,30),[(p[0]+side*self.radius*.65,p[1]-self.radius*.25),(p[0]+side*self.radius*1.3,p[1]-self.radius*.5),(p[0]+side*self.radius*1.05,p[1]+self.radius*.35),(p[0]+side*self.radius*.4,p[1]+self.radius*.45)])
             if self.boss_style==0: # horned brute
                 pygame.draw.polygon(screen,col,[(p[0]-12,p[1]-self.radius+8),(p[0]-self.radius-13,p[1]-self.radius-15),(p[0]-self.radius+5,p[1]-self.radius+2)])
                 pygame.draw.polygon(screen,col,[(p[0]+12,p[1]-self.radius+8),(p[0]+self.radius+13,p[1]-self.radius-15),(p[0]+self.radius-5,p[1]-self.radius+2)])
@@ -414,7 +565,29 @@ class Enemy:
             else: # emerald guardian
                 pygame.draw.rect(screen,(120,255,185),(p[0]-self.radius//2,p[1]-self.radius//2,self.radius,self.radius),3)
             pygame.draw.circle(screen,GOLD,p,self.radius,3)
-            draw_text('BOSS',self.x-20,self.y-self.radius-28,GOLD,SMALL)
+            # Additional layered boss armor and animated rune marks.
+            pulse=1.0+0.08*math.sin(self.anim_clock*4.2)
+            for side in (-1,1):
+                shoulder=[(p[0]+side*int(self.radius*.55),p[1]-int(self.radius*.15)),
+                         (p[0]+side*int(self.radius*1.05),p[1]-int(self.radius*.35)),
+                         (p[0]+side*int(self.radius*.92),p[1]+int(self.radius*.35)),
+                         (p[0]+side*int(self.radius*.48),p[1]+int(self.radius*.28))]
+                pygame.draw.polygon(screen,(12,7,20),shoulder)
+                pygame.draw.polygon(screen,col,shoulder,2)
+                pygame.draw.line(screen,(245,220,255),
+                    (p[0]+side*int(self.radius*.55),p[1]-int(self.radius*.1)),
+                    (p[0]+side*int(self.radius*.9),p[1]+int(self.radius*.22)),2)
+            pygame.draw.circle(screen,(255,225,255),p,max(3,int(self.radius*.09*pulse)))
+            if self.final_boss:
+                # Animated orbiting rune nodes make the final boss distinct and readable.
+                for node in range(4):
+                    ang=self.anim_clock*1.15+node*math.pi/2
+                    n=(p[0]+math.cos(ang)*self.radius*1.65,p[1]+math.sin(ang)*self.radius*1.65)
+                    pygame.draw.line(screen,(135,35,220),p,n,2)
+                    pygame.draw.circle(screen,(10,3,22),n,8)
+                    pygame.draw.circle(screen,(240,180,255),n,5)
+                    pygame.draw.circle(screen,(255,245,255),n,2)
+            draw_text(self.boss_name,self.x-45,self.y-self.radius-28,GOLD,SMALL)
             draw_text(self.boss_passive,self.x-42,self.y+self.radius+12,col,SMALL)
         else:
             style=(wave+self.idx+int(self.x//40))%5
@@ -446,7 +619,7 @@ class Enemy:
         w=76 if self.boss else 38; ratio=max(0,self.hp/self.maxhp); bx=self.x-w/2; by=self.y-self.radius-11
         pygame.draw.rect(screen,(45,18,20),(bx,by,w,7)); pygame.draw.rect(screen,GREEN,(bx,by,w*ratio,7))
 
-AOE_UNITS={'Mortar','Rocket Launcher','Plasma Mortar','Sonic Pulse','Bombardier','Flak Battery','Meteor Silo','Nova Artillery','Worldbreaker','Leviathan Core','Heavenfall','Supernova Array','Rift Devourer','Omega Singularity','Reality Breaker','Omniverse Cannon','Dark Knight'}
+AOE_UNITS={'Mortar','Rocket Launcher','Plasma Mortar','Sonic Pulse','Bombardier','Flak Battery','Meteor Silo','Nova Artillery','Worldbreaker','Leviathan Core','Heavenfall','Supernova Array','Rift Devourer','Omega Singularity','Reality Breaker','Omniverse Cannon','Dark Knight','Eclipse Sovereign'}
 INFINITY_PASSIVES={
  'Infinity Core':'CORE LINK: nearby towers +25% damage',
  'Time Breaker':'TIME DILATION: enemies slowed 30%',
@@ -493,32 +666,40 @@ class Tower:
     def __init__(self,x,y,rarity,unit_name=None):
         self.x=x; self.y=y; self.rarity=rarity; self.data=DATA[rarity]; self.cool=0
         variants=UNIT_POOL.get(rarity,[('Standard',1,1,1)])
+        already={t.unit_name for t in towers}
         chosen=next((v for v in variants if v[0]==unit_name),None)
-        if chosen is None:
-            # Dark Knight is a secret Infinity unit: much rarer than other Infinity variants.
-            if rarity=='Infinity':
-                # Only one Time Breaker and one Dark Knight may be placed at a time.
-                limited={'Time Breaker','Dark Knight'}
-                already={t.unit_name for t in towers}
-                choices=[v for v in variants if v[0] not in limited or v[0] not in already]
-                if not choices: choices=[v for v in variants if v[0] not in limited]
-                dk_luck=current_luck()
-                # Each 5% Luck adds 5 points to Dark Knight's selection weight (base weight 1).
-                # Other Infinity units keep their normal weight of 20. Luck is capped elsewhere.
-                weights=[(1.0+100.0*dk_luck) if v[0]=='Dark Knight' else 20.0 for v in choices]
+        if rarity=='Deep Dark':
+            # Deep Dark variants are unique: one each, never duplicates. Fusion grants a guaranteed Eclipse Sovereign token.
+            if ultra_unit_unlocked and 'Eclipse Sovereign' not in already and unit_name is None:
+                chosen=next((v for v in variants if v[0]=='Eclipse Sovereign'),None)
+            # Deep Dark variants are unique: one each, never duplicates.
+            unique_names={'Dark Knight','Abyss Warden','Void Monarch','Eclipse Sovereign'}
+            if chosen is not None and chosen[0] in unique_names and chosen[0] in already:
+                chosen=None
+            choices=[v for v in variants if v[0] not in unique_names or v[0] not in already]
+            if chosen is None:
+                if not choices: raise ValueError('All available Deep Dark units are already placed!')
+                # DPD Luck affects only Dark Knight variant odds.
+                weights=[(1.0+100.0*dpd_luck) if v[0]=='Dark Knight' else 20.0 for v in choices]
                 chosen=random.choices(choices,weights=weights,k=1)[0]
+        elif chosen is None:
+            if rarity=='Infinity':
+                limited={'Time Breaker'}
+                choices=[v for v in variants if v[0] not in limited or v[0] not in already]
+                chosen=random.choice(choices or variants)
             else:
                 chosen=random.choice(variants)
         self.unit_name,self.damage_mult,self.range_mult,self.rate_mult=chosen
         self.damage=int(self.data['damage']*self.damage_mult)
-        if self.unit_name=='Dark Knight':
-            self.damage=int(DATA['Infinity']['damage']*10) # 10x normal Infinity base damage
+        if self.unit_name in dd_ascensions:
+            self.damage=int(self.damage*(1.5**min(dd_ascensions[self.unit_name],4)))
         self.range=int(self.data['range']*self.range_mult)
         self.rate=self.data['rate']*self.rate_mult
         self.visual_seed=sum(ord(c) for c in self.unit_name)
         self.passive=INFINITY_PASSIVES.get(self.unit_name) if rarity=='Infinity' else None
         self.anim_clock=0.0
         self.attack_flash=0.0
+        self.dk_attack_count=0
     def update(self,dt):
         self.anim_clock+=dt; self.attack_flash=max(0.0,self.attack_flash-dt)
         self.cool-=dt
@@ -532,15 +713,27 @@ class Tower:
         if 'Damage Beacon' in active_boosters: shot_damage=int(shot_damage*1.25)
         if self.unit_name=='God Slayer' and target.boss: shot_damage*=3
         if self.unit_name=='Infinity Core' and any(t is not self and t.rarity=='Infinity' and t.unit_name=='Infinity Core' and math.hypot(t.x-self.x,t.y-self.y)<=140 for t in towers): shot_damage*=1.25
-        if self.unit_name=='Dark Knight':
-            # Infinity melee knight: a dramatic wide sword slam and crater.
+        if self.unit_name=='Abyss Warden' and dd_ascensions.get(self.unit_name,0)>=5:
+            for e in targets:
+                if e is not target and math.hypot(e.x-target.x,e.y-target.y)<=180: e.hp-=int(shot_damage*0.8)
+        if self.unit_name=='Void Monarch' and dd_ascensions.get(self.unit_name,0)>=5:
+            shot_damage=int(shot_damage*1.75)
+        if self.unit_name in ('Dark Knight','Eclipse Sovereign'):
+            # Deep Dark melee attack with a large impact effect: a dramatic wide sword slam and crater.
             self.attack_flash=0.42
+            self.dk_attack_count+=1
             craters.append(Crater(target.x,target.y,(self.damage+damage_bonus)*1.35,158,4.0))
             particles.extend(Particle(target.x,target.y,random.choice([(150,80,255),(210,175,255),(70,25,120),(245,225,255)])) for _ in range(42))
-            self.cool=4.0  # Dark Knight attacks 1 second faster than before.
+            if (dk_upgrade_level>=5 and self.unit_name=='Dark Knight' and self.dk_attack_count%10==0) or (ultra_unit_unlocked and self.unit_name=='Eclipse Sovereign' and self.dk_attack_count%5==0):
+                bonus_target=max(targets,key=lambda e:e.hp) if targets else target
+                bonus_target.hp-=int((self.damage+damage_bonus)*2.5)  # immediate bonus strike
+                craters.append(Crater(bonus_target.x,bonus_target.y,(self.damage+damage_bonus)*2.5,210,5.0))
+                particles.extend(Particle(bonus_target.x,bonus_target.y,(225,170,255)) for _ in range(70))
+                say('DARK KNIGHT: EXTRA SOUL STRIKE!',1.2)
+            self.cool=2.8 if self.unit_name=='Eclipse Sovereign' else 4.0  # Deep Dark melee cooldown.
             if any(e.final_boss and math.hypot(e.x-self.x,e.y-self.y)<=205 for e in enemies): self.cool+=3.0
             return
-        splash=self.unit_name in AOE_UNITS or self.rarity in ('Mythic','Ancient','Divine','Celestial','Void','Omega','Infinity')
+        splash=self.unit_name in AOE_UNITS or self.rarity in ('Mythic','Ancient','Divine','Celestial','Void','Omega','Infinity','Deep Dark')
         splash_radius=125 if self.unit_name=='Omniverse Cannon' else 78 if self.unit_name in AOE_UNITS else 58 if splash else 0
         splash_ratio=0.7 if self.unit_name=='Omniverse Cannon' else 0.45
         freeze_duration=1.0 if self.unit_name=='Absolute Zero' else 0.5 if self.unit_name=='Time Breaker' else 0.0
@@ -552,11 +745,14 @@ class Tower:
         col = self.data['color']
         x, y = int(self.x), int(self.y)
         name = self.unit_name.lower()
+        if name == 'dark knight':
+            col = (185, 35, 255)  # neon purple
+
         # Animated rarity glow, pulsing outline, and idle energy ring.
         pulse=1.0+0.08*math.sin(self.anim_clock*3.0)
-        glow_radius=int((25 if self.rarity in ('Mythic','Ancient','Divine','Celestial','Void','Omega','Infinity') else 21)*pulse)
+        glow_radius=int((25 if self.rarity in ('Mythic','Ancient','Divine','Celestial','Void','Omega','Infinity','Deep Dark') else 21)*pulse)
         pygame.draw.circle(screen,col,(x,y),glow_radius,1)
-        if self.rarity in ('Epic','Ultra','Legendary','Mythic','Ancient','Divine','Celestial','Void','Omega','Infinity'):
+        if self.rarity in ('Epic','Ultra','Legendary','Mythic','Ancient','Divine','Celestial','Void','Omega','Infinity','Deep Dark'):
             pygame.draw.circle(screen,col,(x,y),glow_radius+4,2)
         # Detailed tower base, shadows and distinct silhouettes (not simple circles).
         pygame.draw.ellipse(screen, (7, 10, 17), (x-25, y+13, 50, 16))
@@ -591,27 +787,27 @@ class Tower:
         elif 'dark knight' in name:
             # Premium Dark Knight silhouette: animated violet aura, layered armor, cape and ornate soul blade.
             aura=1.0+0.10*math.sin(self.anim_clock*4.0)
-            pygame.draw.circle(screen,(45,12,82),(x,y),int(31*aura),1)
-            pygame.draw.circle(screen,(90,35,155),(x,y),int(27*aura),2)
-            pygame.draw.ellipse(screen,(7,3,16),(x-25,y+13,50,16))
+            pygame.draw.circle(screen,(12,3,22),(x,y),int(31*aura),2)
+            pygame.draw.circle(screen,(185,35,255),(x,y),int(27*aura),3)
+            pygame.draw.ellipse(screen,(3,2,8),(x-25,y+13,50,16))
             # Flowing shadow cape, split tails
-            pygame.draw.polygon(screen,(19,8,34),[(x-13,y-16),(x-23,y-8),(x-25,y+18),(x-16,y+12),(x-7,y+24),(x-5,y+12)])
-            pygame.draw.polygon(screen,(19,8,34),[(x+13,y-16),(x+23,y-8),(x+25,y+18),(x+16,y+12),(x+7,y+24),(x+5,y+12)])
-            pygame.draw.line(screen,(105,45,175),(x-19,y-4),(x-17,y+16),2)
-            pygame.draw.line(screen,(105,45,175),(x+19,y-4),(x+17,y+16),2)
+            pygame.draw.polygon(screen,(5,3,12),[(x-13,y-16),(x-23,y-8),(x-25,y+18),(x-16,y+12),(x-7,y+24),(x-5,y+12)])
+            pygame.draw.polygon(screen,(5,3,12),[(x+13,y-16),(x+23,y-8),(x+25,y+18),(x+16,y+12),(x+7,y+24),(x+5,y+12)])
+            pygame.draw.line(screen,(170,25,245),(x-19,y-4),(x-17,y+16),2)
+            pygame.draw.line(screen,(170,25,245),(x+19,y-4),(x+17,y+16),2)
             # Shoulder plates and torso armor
-            pygame.draw.polygon(screen,(28,20,48),[(x-18,y-14),(x-27,y-20),(x-22,y-9),(x-15,y-3),(x-11,y-12)])
-            pygame.draw.polygon(screen,(28,20,48),[(x+18,y-14),(x+27,y-20),(x+22,y-9),(x+15,y-3),(x+11,y-12)])
-            pygame.draw.polygon(screen,(62,34,108),[(x-12,y-17),(x-7,y-24),(x+7,y-24),(x+12,y-17),(x+10,y+12),(x-10,y+12)])
-            pygame.draw.polygon(screen,(24,15,40),[(x-8,y-19),(x,y-25),(x+8,y-19),(x+6,y+9),(x-6,y+9)])
-            pygame.draw.line(screen,(160,95,235),(x,y-20),(x,y+8),2)
-            pygame.draw.polygon(screen,(120,65,200),[(x-10,y+5),(x,y+12),(x+10,y+5),(x+7,y+14),(x-7,y+14)])
+            pygame.draw.polygon(screen,(8,5,18),[(x-18,y-14),(x-27,y-20),(x-22,y-9),(x-15,y-3),(x-11,y-12)])
+            pygame.draw.polygon(screen,(8,5,18),[(x+18,y-14),(x+27,y-20),(x+22,y-9),(x+15,y-3),(x+11,y-12)])
+            pygame.draw.polygon(screen,(20,8,38),[(x-12,y-17),(x-7,y-24),(x+7,y-24),(x+12,y-17),(x+10,y+12),(x-10,y+12)])
+            pygame.draw.polygon(screen,(4,3,10),[(x-8,y-19),(x,y-25),(x+8,y-19),(x+6,y+9),(x-6,y+9)])
+            pygame.draw.line(screen,(210,55,255),(x,y-20),(x,y+8),2)
+            pygame.draw.polygon(screen,(155,20,235),[(x-10,y+5),(x,y+12),(x+10,y+5),(x+7,y+14),(x-7,y+14)])
             # Crowned helmet with horned crest and glowing visor
-            pygame.draw.polygon(screen,(35,25,58),[(x-11,y-20),(x-9,y-31),(x,y-37),(x+9,y-31),(x+11,y-20),(x+7,y-13),(x-7,y-13)])
-            pygame.draw.polygon(screen,(125,75,205),[(x-9,y-28),(x-16,y-38),(x-12,y-23),(x-5,y-27)])
-            pygame.draw.polygon(screen,(125,75,205),[(x+9,y-28),(x+16,y-38),(x+12,y-23),(x+5,y-27)])
-            pygame.draw.line(screen,(240,205,255),(x-7,y-18),(x+7,y-18),3)
-            pygame.draw.line(screen,(165,95,255),(x-6,y-18),(x+6,y-18),1)
+            pygame.draw.polygon(screen,(5,3,12),[(x-11,y-20),(x-9,y-31),(x,y-37),(x+9,y-31),(x+11,y-20),(x+7,y-13),(x-7,y-13)])
+            pygame.draw.polygon(screen,(185,35,255),[(x-9,y-28),(x-16,y-38),(x-12,y-23),(x-5,y-27)])
+            pygame.draw.polygon(screen,(185,35,255),[(x+9,y-28),(x+16,y-38),(x+12,y-23),(x+5,y-27)])
+            pygame.draw.line(screen,(235,175,255),(x-7,y-18),(x+7,y-18),3)
+            pygame.draw.line(screen,(210,65,255),(x-6,y-18),(x+6,y-18),1)
             pygame.draw.circle(screen,(245,220,255),(x-5,y-18),2)
             pygame.draw.circle(screen,(245,220,255),(x+5,y-18),2)
             # Natural sword animation: short wind-up, fast sweep, then controlled recovery.
@@ -641,21 +837,49 @@ class Tower:
             by=y+math.sin(blade_angle)*blade_len
             # Grip, crossguard, pommel, blade core and edge.
             gx,gy=x+18,y+10
-            pygame.draw.line(screen,(45,20,82),(hx,hy),(gx,gy),8)
+            pygame.draw.line(screen,(8,3,18),(hx,hy),(gx,gy),8)
             pygame.draw.line(screen,(220,175,255),(hx-5,hy+4),(hx+6,hy-6),4)
             pygame.draw.circle(screen,(235,200,255),(gx,gy),4)
-            pygame.draw.line(screen,(65,22,125),(gx,gy),(bx,by),12)
-            pygame.draw.line(screen,(175,105,245),(gx,gy),(bx,by),7)
+            pygame.draw.line(screen,(15,3,35),(gx,gy),(bx,by),12)
+            pygame.draw.line(screen,(190,45,255),(gx,gy),(bx,by),7)
             pygame.draw.line(screen,(250,235,255),(gx,gy),(bx,by),2)
             tip=(int(bx),int(by))
             pygame.draw.polygon(screen,(225,185,255),[(int(bx),int(by)),(int(bx-math.cos(blade_angle+math.pi/2)*4),int(by-math.sin(blade_angle+math.pi/2)*4)),(int(bx-math.cos(blade_angle)*7),int(by-math.sin(blade_angle)*7))])
             pygame.draw.circle(screen,(235,195,255),tip,3)
-            if self.attack_flash>0 and 0.22<=swing_progress<=0.78:
-                # Arc follows the sword's current direction; fades with the attack phase.
-                arc_alpha_progress=max(0.0,min(1.0,(swing_progress-0.22)/0.56))
-                arc_col=(int(210-45*arc_alpha_progress),int(150-55*arc_alpha_progress),255)
-                pygame.draw.arc(screen,arc_col,(x-48,y-48,96,96),blade_angle-0.68,blade_angle+0.24,4)
-                pygame.draw.arc(screen,(145,65,255),(x-55,y-55,110,110),blade_angle-0.5,blade_angle+0.18,2)
+            if self.attack_flash>0 and 0.16<=swing_progress<=0.82:
+                # Multi-layer neon-purple/black slicing trail, with a sharp white-violet edge.
+                fade=max(0.0,min(1.0,(swing_progress-0.16)/0.66))
+                slash_col=(int(215-55*fade),int(35-15*fade),255)
+                start_ang=blade_angle-0.95
+                end_ang=blade_angle+0.42
+                pygame.draw.arc(screen,(20,5,35),(x-61,y-61,122,122),start_ang,end_ang,10)
+                pygame.draw.arc(screen,(95,10,175),(x-56,y-56,112,112),start_ang+0.03,end_ang,7)
+                pygame.draw.arc(screen,slash_col,(x-50,y-50,100,100),start_ang+0.08,end_ang-0.03,4)
+                pygame.draw.arc(screen,(245,225,255),(x-45,y-45,90,90),start_ang+0.13,end_ang-0.08,2)
+                # Short energy streaks radiate along the swing to sell the cut.
+                for trail in range(3):
+                    ang=blade_angle-0.55+trail*0.23
+                    inner=(x+math.cos(ang)*24,y+math.sin(ang)*24)
+                    outer=(x+math.cos(ang)*58,y+math.sin(ang)*58)
+                    pygame.draw.line(screen,(30,5,48),inner,outer,6)
+                    pygame.draw.line(screen,(slash_col),inner,outer,2)
+            # Ascension stages visibly alter Dark Knight's armor after each upgrade.
+            ascension_colors=[(185,35,255),(205,65,255),(225,100,255),(245,135,255),(255,190,255)]
+            if dk_upgrade_level>0:
+                tier_col=ascension_colors[min(dk_upgrade_level-1,4)]
+                pygame.draw.circle(screen,(8,3,18),(x,y),29,3)
+                pygame.draw.polygon(screen,(7,5,15),[(x-22,y-9),(x-31,y-18),(x-25,y+3),(x-14,y+9)])
+                pygame.draw.polygon(screen,(7,5,15),[(x+22,y-9),(x+31,y-18),(x+25,y+3),(x+14,y+9)])
+                pygame.draw.line(screen,tier_col,(x-17,y-12),(x-23,y-23),3)
+                pygame.draw.line(screen,tier_col,(x+17,y-12),(x+23,y-23),3)
+                pygame.draw.polygon(screen,tier_col,[(x-8,y-25),(x-4,y-33),(x,y-27),(x+4,y-33),(x+8,y-25)],2)
+                pygame.draw.circle(screen,(245,225,255),(x,y+2),4+dk_upgrade_level,1)
+                if dk_upgrade_level>=3:
+                    pygame.draw.arc(screen,tier_col,(x-34,y-34,68,68),self.anim_clock*1.8,self.anim_clock*1.8+math.pi*1.3,3)
+                if dk_upgrade_level>=5:
+                    pygame.draw.polygon(screen,(8,2,18),[(x-26,y-20),(x-35,y-31),(x-28,y-9)])
+                    pygame.draw.polygon(screen,(8,2,18),[(x+26,y-20),(x+35,y-31),(x+28,y-9)])
+                    pygame.draw.circle(screen,(255,215,255),(x,y-30),4)
         elif any(k in name for k in ('black hole','void','galaxy','infinity','dark matter')):
             pygame.draw.circle(screen, (18,8,32), (x,y), 13)
             pygame.draw.circle(screen, col, (x,y), 14, 3)
@@ -691,7 +915,7 @@ class Tower:
         elif emblem in (1,4): pygame.draw.polygon(screen,WHITE,[(x,y-4),(x+4,y),(x,y+4),(x-4,y)],1)
         elif emblem in (2,5): pygame.draw.line(screen,WHITE,(x-4,y),(x+4,y),2); pygame.draw.line(screen,WHITE,(x,y-4),(x,y+4),2)
         else: pygame.draw.rect(screen,WHITE,(x-3,y-3,6,6),1)
-        if self.rarity in ('Legendary','Mythic','Ancient','Divine','Celestial','Void','Omega','Infinity'):
+        if self.rarity in ('Legendary','Mythic','Ancient','Divine','Celestial','Void','Omega','Infinity','Deep Dark'):
             for i in range(3):
                 ang=self.anim_clock*1.6+i*math.tau/3
                 px=x+math.cos(ang)*27; py=y+math.sin(ang)*20
@@ -784,7 +1008,18 @@ def start_wave():
     global wave,wave_active,to_spawn,spawn_timer,boss_wave
     if wave_active or enemies: say('Finish the current wave first!'); return
     wave+=1; boss_wave=(wave%5==0); to_spawn=1 if boss_wave else max(1,int((5+wave*2)*difficulty_scale()+0.5))
-    spawn_timer=0; wave_active=True; say('FINAL BOSS WAVE 50!' if wave>=50 else (f'BOSS WAVE {wave}!' if boss_wave else f'Wave {wave} started!'))
+    spawn_timer=0; wave_active=True; say('ULTRA FINAL BOSS — WAVE 100!' if selected_map=='Ultra Hard' and wave==100 else ('FINAL BOSS WAVE 50!' if wave==50 and selected_map!='Ultra Hard' else (f'BOSS WAVE {wave}!' if boss_wave else f'Wave {wave} started!')))
+
+def skip_wave_spawn_all():
+    global to_spawn,spawn_timer
+    # Skip is only available after Start Wave; it instantly spawns the remaining enemies.
+    if not wave_active:
+        say('Press START WAVE before using SKIP!'); return
+    count=to_spawn
+    for _ in range(count):
+        enemies.append(Enemy(boss=boss_wave and wave%5==0 and count==1))
+    to_spawn=0; spawn_timer=0
+    say(f'SKIPPED SPAWNING for wave {wave}! {count} remaining enemies spawned instantly!')
 
 def draw_background():
     theme=MAPS[selected_map]
@@ -829,19 +1064,19 @@ def draw_background():
 
 def draw_inventory():
     pygame.draw.rect(screen,PANEL,panel,border_radius=12); pygame.draw.rect(screen,(75,88,110),panel,2,border_radius=12)
-    draw_text('TOWER COLLECTION',755,108,GOLD,BIG); draw_text(f'Dark Knight Luck: +{int(current_luck()*100)}%',755,136,(210,170,255),SMALL)
+    draw_text('TOWER COLLECTION',755,108,GOLD,BIG); draw_text(f'Luck: +{int(current_luck()*100)}%',755,136,(210,170,255),SMALL)
     for i,r in enumerate(RARITIES):
         y=151+i*16
-        if y+15>375: break
+        if y+15>391: break
         col=DATA[r]['color']; row=pygame.Rect(752,y,215,18)
         pygame.draw.rect(screen,PANEL2,row,border_radius=5); pygame.draw.rect(screen,GOLD if selected==r else col,row,2 if selected==r else 1,border_radius=5)
         pygame.draw.circle(screen,col,(765,y+9),5); draw_text(r,778,y+1,col,SMALL); draw_text(f'x{inventory[r]}',920,y+1,WHITE,SMALL)
-    draw_text('BOOSTER INVENTORY',755,383,(210,170,255),FONT)
-    draw_text(f'PLACED: {len(booster_towers)}/{MAX_BOOSTERS}',755,406,WHITE,SMALL)
+    draw_text('BOOSTER INVENTORY',755,396,(210,170,255),FONT)
+    draw_text(f'PLACED: {len(booster_towers)}/{MAX_BOOSTERS}',755,416,WHITE,SMALL)
     for i,name in enumerate(BOOSTER_TYPES):
-        y=424+i*15
+        y=430+i*13
         col=BOOSTER_COLORS[name]
-        row=pygame.Rect(752,y,215,14)
+        row=pygame.Rect(752,y,215,12)
         pygame.draw.rect(screen,PANEL2,row,border_radius=4)
         pygame.draw.rect(screen,GOLD if selected_booster==name else col,row,1 if selected_booster!=name else 2,border_radius=4)
         draw_text(name,758,y,col,SMALL); draw_text(f'x{booster_inventory[name]}',930,y,WHITE,SMALL)
@@ -849,14 +1084,18 @@ def draw_inventory():
     for rect,label,col in labels:
         pygame.draw.rect(screen,col,rect,border_radius=5)
         draw_text(label,rect.x+8,rect.y+5,WHITE,SMALL)
-    pygame.draw.rect(screen,(90,65,130),booster_roll_btn,border_radius=5); pygame.draw.rect(screen,(205,160,255),booster_roll_btn,1,border_radius=5); draw_text('BOOSTER ROLL (500)',780,630,(235,210,255),SMALL)
-    pygame.draw.rect(screen,(115,100,45),buy_luck_btn,border_radius=5); pygame.draw.rect(screen,GOLD,buy_luck_btn,1,border_radius=5); draw_text('DK LUCK +5% / 1000',790,660,GOLD,SMALL)
+    pygame.draw.rect(screen,(90,65,130),booster_roll_btn,border_radius=5); pygame.draw.rect(screen,(205,160,255),booster_roll_btn,1,border_radius=5); draw_text('BOOSTER ROLL (500)',780,612,(235,210,255),SMALL)
+    pygame.draw.rect(screen,(115,100,45),buy_luck_btn,border_radius=5); pygame.draw.rect(screen,GOLD,buy_luck_btn,1,border_radius=5); draw_text(f'LUCK +5% / 1000G  ({int(permanent_luck*100)}%)',765,654,GOLD,SMALL)
 
 def draw_ui():
     pygame.draw.rect(screen,PANEL,(0,0,WIDTH,85)); pygame.draw.rect(screen,(48,70,115),roll_btn,border_radius=8); pygame.draw.rect(screen,(45,105,75),wave_btn,border_radius=8)
     pygame.draw.rect(screen,GOLD,roll_btn,2,border_radius=8); pygame.draw.rect(screen,GREEN,wave_btn,2,border_radius=8)
     draw_text(f'ROLL ({roll_cost})',45,31,GOLD); draw_text('START WAVE',198,31); draw_text(f'GOLD: {money}',365,19,GOLD); draw_text(f'BASE HP: {base_hp}',365,49); draw_text(f'WAVE: {wave}',565,19,CYAN); draw_text(f'KILLS: {kills}',565,49); draw_text(f'TOWERS: {len(towers)}/{MAX_TOWERS}',565,68,WHITE,SMALL); draw_text(f'{difficulty} +{int(difficulty_bonus()*100)}%',18,68,CYAN,SMALL); draw_text(f'MAP: {selected_map} ({MAPS[selected_map]["rank"]})',190,68,CYAN,SMALL); pygame.draw.rect(screen,(65,115,55),cash_roll_btn,border_radius=8); pygame.draw.rect(screen,(130,255,120),cash_roll_btn,2,border_radius=8); draw_text('CASH FARM',850,23,(255,220,130),SMALL); draw_text('ROLL (200)',855,42,(255,130,130),SMALL)
+    skip_col=(100,65,35) if wave_active else (55,55,65); pygame.draw.rect(screen,skip_col,skip_wave_btn,border_radius=7); pygame.draw.rect(screen,(255,200,90) if wave_active else (100,100,120),skip_wave_btn,2,border_radius=7); draw_text('SKIP',skip_wave_btn.x+38,skip_wave_btn.y+16,(255,225,150) if wave_active else (155,155,165),SMALL)
     pygame.draw.rect(screen,(55,75,115),speed_btn,border_radius=8); pygame.draw.rect(screen,CYAN,speed_btn,2,border_radius=8); speed_label=SMALL.render(f'SPEED {game_speed}X',True,CYAN); screen.blit(speed_label,speed_label.get_rect(center=speed_btn.center))
+    pygame.draw.rect(screen,(110,45,70),sacrifice_btn,border_radius=5); pygame.draw.rect(screen,(255,120,150),sacrifice_btn,1,border_radius=5); draw_text(f'SACRIFICE 3 INFINITY | ESSENCE: {deep_dark_essence}',sacrifice_btn.x+7,sacrifice_btn.y+5,(255,175,190),SMALL)
+    pygame.draw.rect(screen,(65,45,120),buy_dpd_luck_btn,border_radius=5); pygame.draw.rect(screen,(190,130,255),buy_dpd_luck_btn,1,border_radius=5); draw_text(f'DPD LUCK +5% / 1 ESS ({int(dpd_luck*100)}%)',buy_dpd_luck_btn.x+7,buy_dpd_luck_btn.y+5,(210,170,255),SMALL)
+    pygame.draw.rect(screen,(75,30,115),dk_upgrade_menu_btn,border_radius=6); pygame.draw.rect(screen,(205,135,255),dk_upgrade_menu_btn,2,border_radius=6); draw_text('ASCENSIONS',dk_upgrade_menu_btn.x+8,dk_upgrade_menu_btn.y+6,(225,185,255),SMALL)
     if msg_time>0: draw_text(msg,20,96,GOLD)
     if selected:
         d=DATA[selected]; draw_text(f'SELECTED: {selected}',20,123,d['color']); draw_text(f'DMG {d["damage"]+damage_bonus} | RANGE {d["range"]}',20,146)
@@ -880,7 +1119,7 @@ def draw_ui():
         draw_text('RARITY EVOLUTION!',WIDTH//2-95,HEIGHT//2+30,GOLD)
     if game_over:
         overlay=pygame.Surface((WIDTH,HEIGHT),pygame.SRCALPHA); overlay.fill((0,0,0,190)); screen.blit(overlay,(0,0))
-        screen.blit(BIG.render('VICTORY!' if wave>=50 and base_hp>0 else 'GAME OVER',True,GREEN if wave>=50 and base_hp>0 else RED),(405,285)); draw_text(f'Wave {wave} | Kills {kills}',420,330)
+        screen.blit(BIG.render('VICTORY!' if wave>=(100 if selected_map=='Ultra Hard' else 50) and base_hp>0 else 'GAME OVER',True,GREEN if wave>=(100 if selected_map=='Ultra Hard' else 50) and base_hp>0 else RED),(405,285)); draw_text(f'Wave {wave} | Kills {kills}',420,330)
 
 
 def draw_main_menu():
@@ -911,7 +1150,8 @@ def draw_map_info():
         'Green Valley':'A beginner-friendly map with weaker enemies and a forgiving start.',
         'Frozen Kingdom':'Winter map. Enemies are tougher and have increased strength.',
         'Volcanic Lands':'Hard map with much stronger enemies and challenging waves.',
-        'Void Realm':'Super Hard map. Extremely powerful enemies and demanding waves.'
+        'Void Realm':'Super Hard map. Extremely powerful enemies and demanding waves.',
+        'Ultra Hard':'Ultra Hard map: enemy scaling is x2.5 (+150%), increasing enemy strength and wave pressure.'
     }
     ranks={'Easy':(45,135,80),'Medium':(40,100,150),'Hard':(145,80,35),'Super Hard':(115,45,125)}
     for i,name in enumerate(MAPS):
@@ -935,7 +1175,7 @@ def draw_map_select():
     map_names=list(MAPS)
     for i,name in enumerate(map_names):
         rect=map_select_buttons[i]; info=MAPS[name]; rank=info['rank']
-        colors={'Easy':(45,125,80),'Medium':(40,100,150),'Hard':(145,80,35),'Super Hard':(115,45,125)}
+        colors={'Easy':(45,125,80),'Medium':(40,100,150),'Hard':(145,80,35),'Super Hard':(115,45,125),'Ultra Hard':(160,25,45)}
         col=colors[rank]; pygame.draw.rect(screen,col,rect,border_radius=12)
         border=(255,230,90) if name==map_menu_selection else (210,230,255)
         pygame.draw.rect(screen,border,rect,3 if name==map_menu_selection else 2,border_radius=12)
@@ -1041,18 +1281,28 @@ while running:
             if map_select_back.collidepoint(mx,my): state='menu'
             elif map_select_start.collidepoint(mx,my):
                 selected_map=map_menu_selection; PATH=MAPS[selected_map]['path']; map_enemy_mult=MAPS[selected_map]['enemy_mult']
-                money=300; base_hp=25; wave=0; kills=0; inventory={r:0 for r in RARITIES}; towers.clear(); enemies.clear(); bullets.clear(); particles.clear(); craters.clear(); wave_active=False; to_spawn=0; boss_wave=False; game_over=False; selected=None; damage_bonus=0; shop_level=0; roll_cost=50; permanent_luck=0.0; booster_luck=0.0; booster_rolls_left=0; pending_towers=[]; pending_boosters=[]; booster_inventory={name:0 for name in BOOSTER_TYPES}; booster_towers.clear(); selected_booster=None; delete_mode=False; state='game'; say(f'New game started on {selected_map}!')
+                money=300; base_hp=25; wave=0; kills=0; inventory={r:0 for r in RARITIES}; towers.clear(); enemies.clear(); bullets.clear(); particles.clear(); craters.clear(); wave_active=False; to_spawn=0; boss_wave=False; game_over=False; selected=None; damage_bonus=0; shop_level=0; roll_cost=50; permanent_luck=0.0; dpd_luck=0.0; deep_dark_essence=0; dk_upgrade_level=0; dd_ascensions={'Dark Knight':0,'Abyss Warden':0,'Void Monarch':0}; ultra_unit_unlocked=False; booster_luck=0.0; booster_rolls_left=0; pending_towers=[]; pending_boosters=[]; booster_inventory={name:0 for name in BOOSTER_TYPES}; booster_towers.clear(); selected_booster=None; delete_mode=False; state='game'; say(f'New game started on {selected_map}!')
             else:
                 picked=next((i for i,r in enumerate(map_select_buttons) if r.collidepoint(mx,my)),None)
                 if picked is not None: map_menu_selection=list(MAPS)[picked]
         if state=='game' and event.type==pygame.KEYDOWN and event.key==pygame.K_ESCAPE: state='menu'; save_game()
+        if state=='dk_upgrade' and event.type==pygame.MOUSEBUTTONDOWN:
+            mx,my=event.pos
+            if dk_upgrade_back_btn.collidepoint(mx,my): state='game'
+            elif 200<=my<=440 and mx<430: ascension_target=('Dark Knight','Abyss Warden','Void Monarch')[min(2,max(0,(my-225)//78))]; say(f'Selected {ascension_target} for ascension')
+            elif dk_upgrade_buy_btn.collidepoint(mx,my): upgrade_dark_knight(ascension_target)
+            elif pygame.Rect(350,465,300,50).collidepoint(mx,my): fuse_deep_dark_ascensions()
         if state=='game' and event.type==pygame.MOUSEBUTTONDOWN and not game_over:
             mx,my=event.pos
+            if dk_upgrade_menu_btn.collidepoint(mx,my):
+                state='dk_upgrade'
+                continue
             if speed_btn.collidepoint(mx,my):
                 game_speed=speed_levels[(speed_levels.index(game_speed)+1)%len(speed_levels)]
                 say(f'Game speed: {game_speed}x')
             elif roll_btn.collidepoint(mx,my): roll_one()
             elif wave_btn.collidepoint(mx,my): start_wave()
+            elif skip_wave_btn.collidepoint(mx,my): skip_wave_spawn_all()
             elif merge_btn.collidepoint(mx,my): merge()
             elif merge_all_btn.collidepoint(mx,my): merge_all()
             elif roll_max_btn.collidepoint(mx,my): roll_max()
@@ -1063,15 +1313,17 @@ while running:
             elif cash_roll_btn.collidepoint(mx,my): cash_farm_roll()
             elif booster_roll_btn.collidepoint(mx,my): roll_booster()
             elif buy_luck_btn.collidepoint(mx,my): buy_luck()
+            elif sacrifice_btn.collidepoint(mx,my): sacrifice_infinity()
+            elif buy_dpd_luck_btn.collidepoint(mx,my): buy_dpd_luck()
             elif delete_mode_btn.collidepoint(mx,my): delete_mode=not delete_mode; say('Removal mode ON' if delete_mode else 'Removal mode OFF')
             elif panel.collidepoint(mx,my):
                 for bi,name in enumerate(BOOSTER_TYPES):
-                    if pygame.Rect(752,424+bi*15,215,14).collidepoint(mx,my):
+                    if pygame.Rect(752,430+bi*13,215,12).collidepoint(mx,my):
                         selected_booster=name; selected=None; say(f'Selected booster: {name}'); break
                 else:
                     for i,r in enumerate(RARITIES):
                         row_y=151+i*16
-                        if row_y+15<=375 and pygame.Rect(752,row_y,215,18).collidepoint(mx,my): selected=r; selected_booster=None; say(f'Selected {r}')
+                        if row_y+15<=391 and pygame.Rect(752,row_y,215,18).collidepoint(mx,my): selected=r; selected_booster=None; say(f'Selected {r}')
             elif mx<MAP_W and delete_mode:
                 bhit=next((b for b in reversed(booster_towers) if math.hypot(b.x-mx,b.y-my)<30),None)
                 hit=next((t for t in reversed(towers) if math.hypot(t.x-mx,t.y-my)<30),None)
@@ -1086,11 +1338,16 @@ while running:
             elif selected and mx<MAP_W and can_place(mx,my):
                 if len(towers)>=MAX_TOWERS: say(f'Tower limit reached: {MAX_TOWERS}!')
                 elif inventory[selected]>0:
-                    new_tower=Tower(mx,my,selected)
-                    if new_tower.unit_name in ('Time Breaker','Dark Knight') and any(t.unit_name==new_tower.unit_name for t in towers):
-                        say(f'Only one {new_tower.unit_name} can be placed at a time!')
+                    if selected=='Deep Dark' and all(any(t.unit_name==n for t in towers) for n in ('Dark Knight','Abyss Warden','Void Monarch')) and not (ultra_unit_unlocked and not any(t.unit_name=='Eclipse Sovereign' for t in towers)):
+                        say('All unique Deep Dark units are already placed!')
                     else:
-                        towers.append(new_tower); inventory[selected]-=1; say(f'{selected} tower placed! Unit chosen randomly.'); selected=None
+                        try:
+                            new_tower=Tower(mx,my,selected)
+                            if new_tower.unit_name in ('Time Breaker','Dark Knight','Abyss Warden','Void Monarch','Eclipse Sovereign') and any(t.unit_name==new_tower.unit_name for t in towers):
+                                say(f'Only one {new_tower.unit_name} can be placed at a time!')
+                            else:
+                                towers.append(new_tower); inventory[selected]-=1; say(f'{selected} tower placed! Unit chosen randomly.'); selected=None
+                        except ValueError as exc: say(str(exc))
                 else: say('You do not own this tower!')
             elif mx<MAP_W and selected: say('Cannot place tower there!')
     game_dt=dt*game_speed if state=='game' else dt
@@ -1110,7 +1367,7 @@ while running:
                 gold_boost=1.15 if any(b.kind=='Gold Beacon' and math.hypot(b.x-e.x,b.y-e.y)<=b.radius for b in booster_towers) else 1.0
                 money+=int(e.reward*gold_boost); kills+=1
                 if e.boss: say(('FINAL BOSS DEFEATED! GAME WON!' if wave>=50 else 'BOSS DEFEATED! +200 BONUS GOLD!')); money+=int(200*difficulty_scale())
-                if e.boss and wave>=50: game_over=True; wave_active=False; say('YOU BEAT WAVE 50! VICTORY!',8)
+                if e.boss and wave>=(100 if selected_map=='Ultra Hard' else 50): game_over=True; wave_active=False; victory_wave=100 if selected_map=='Ultra Hard' else 50; say(f'YOU BEAT WAVE {victory_wave}! VICTORY!',8)
         for c in craters[:]:
             if not c.update(game_dt) and c in craters: craters.remove(c)
         for p in particles[:]:
@@ -1125,6 +1382,7 @@ while running:
         for b in bullets: b.draw()
         for p in particles: p.draw()
         draw_ui(); pygame.display.flip()
+        if state=='dk_upgrade': draw_dark_knight_upgrade_menu()
     else:
         if state=='menu':
             draw_main_menu()
@@ -1134,4 +1392,13 @@ while running:
             draw_map_info()
         elif state in ('slots','slot_action'):
             draw_slot_menu()
+        elif state=='dk_upgrade':
+            draw_background();
+            for c in craters: c.draw()
+            for b in booster_towers: b.draw()
+            for t in towers: t.draw()
+            for e in enemies: e.draw()
+            for b in bullets: b.draw()
+            for p in particles: p.draw()
+            draw_ui(); draw_dark_knight_upgrade_menu()
 pygame.quit()

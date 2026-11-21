@@ -1,37 +1,116 @@
 {
-  "money": 300,
+  "money": 17,
   "base_hp": 25,
-  "wave": 0,
-  "kills": 0,
+  "wave": 37,
+  "kills": 5590,
   "inventory": {
-    "Common": 0,
+    "Common": 1,
     "Uncommon": 0,
-    "Rare": 0,
+    "Rare": 1,
     "Super": 0,
     "Epic": 0,
     "Ultra": 0,
-    "Legendary": 0,
-    "Mythic": 0,
-    "Ancient": 0,
-    "Divine": 0,
-    "Celestial": 0,
+    "Legendary": 1,
+    "Mythic": 2,
+    "Ancient": 2,
+    "Divine": 1,
+    "Celestial": 1,
     "Void": 0,
-    "Omega": 0,
-    "Infinity": 0
+    "Omega": 2,
+    "Infinity": 31,
+    "Deep Dark": 0
   },
-  "difficulty": "Normal",
-  "map": "Green Valley",
+  "difficulty": "Super Hard",
+  "map": "Ultra Hard",
   "damage_bonus": 0,
   "shop_level": 0,
-  "roll_cost": 50,
-  "permanent_luck": 0.0,
-  "placed_towers": [],
-  "booster_inventory": {
-    "Damage Beacon": 0,
-    "Speed Beacon": 0,
-    "Range Beacon": 0,
-    "Luck Beacon": 0,
-    "Gold Beacon": 0
+  "roll_cost": 25,
+  "permanent_luck": 1.0,
+  "dpd_luck": 1.0,
+  "deep_dark_essence": 0,
+  "dk_upgrade_level": 5,
+  "dd_ascensions": {
+    "Dark Knight": 5,
+    "Abyss Warden": 5,
+    "Void Monarch": 5
   },
-  "placed_boosters": []
+  "ultra_unit_unlocked": true,
+  "placed_towers": [
+    {
+      "x": 222,
+      "y": 237,
+      "rarity": "Infinity",
+      "unit": "Infinity Core"
+    },
+    {
+      "x": 222,
+      "y": 183,
+      "rarity": "Infinity",
+      "unit": "Time Breaker"
+    },
+    {
+      "x": 219,
+      "y": 292,
+      "rarity": "Infinity",
+      "unit": "Omniverse Cannon"
+    },
+    {
+      "x": 350,
+      "y": 258,
+      "rarity": "Deep Dark",
+      "unit": "Dark Knight"
+    },
+    {
+      "x": 351,
+      "y": 211,
+      "rarity": "Deep Dark",
+      "unit": "Abyss Warden"
+    },
+    {
+      "x": 273,
+      "y": 150,
+      "rarity": "Deep Dark",
+      "unit": "Void Monarch"
+    },
+    {
+      "x": 495,
+      "y": 633,
+      "rarity": "Infinity",
+      "unit": "Infinity Core"
+    }
+  ],
+  "booster_inventory": {
+    "Damage Beacon": 5,
+    "Speed Beacon": 2,
+    "Range Beacon": 2,
+    "Luck Beacon": 2,
+    "Gold Beacon": 5
+  },
+  "placed_boosters": [
+    {
+      "x": 677.0,
+      "y": 600.0,
+      "type": "Luck Beacon"
+    },
+    {
+      "x": 634.0,
+      "y": 599.0,
+      "type": "Luck Beacon"
+    },
+    {
+      "x": 678.0,
+      "y": 645.0,
+      "type": "Luck Beacon"
+    },
+    {
+      "x": 272.0,
+      "y": 209.0,
+      "type": "Speed Beacon"
+    },
+    {
+      "x": 267.0,
+      "y": 253.0,
+      "type": "Speed Beacon"
+    }
+  ]
 }
