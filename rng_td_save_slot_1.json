@@ -1,0 +1,37 @@
+{
+  "money": 300,
+  "base_hp": 25,
+  "wave": 0,
+  "kills": 0,
+  "inventory": {
+    "Common": 0,
+    "Uncommon": 0,
+    "Rare": 0,
+    "Super": 0,
+    "Epic": 0,
+    "Ultra": 0,
+    "Legendary": 0,
+    "Mythic": 0,
+    "Ancient": 0,
+    "Divine": 0,
+    "Celestial": 0,
+    "Void": 0,
+    "Omega": 0,
+    "Infinity": 0
+  },
+  "difficulty": "Normal",
+  "map": "Green Valley",
+  "damage_bonus": 0,
+  "shop_level": 0,
+  "roll_cost": 50,
+  "permanent_luck": 0.0,
+  "placed_towers": [],
+  "booster_inventory": {
+    "Damage Beacon": 0,
+    "Speed Beacon": 0,
+    "Range Beacon": 0,
+    "Luck Beacon": 0,
+    "Gold Beacon": 0
+  },
+  "placed_boosters": []
+}
