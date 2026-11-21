@@ -81,12 +81,12 @@ inventory={r:0 for r in RARITIES}; towers=[]; enemies=[]; bullets=[]; particles=
 msg='Roll a tower, then click grass to place it!'; msg_time=4
 wave_active=False; to_spawn=0; spawn_timer=0; boss_wave=False; game_over=False
 roll_cost=50; damage_bonus=0; shop_level=0; roll_anim=0; roll_result='Common'; roll_final='Common'; roll_tick=0
-permanent_luck=0.0; dpd_luck=0.0; deep_dark_essence=0; dk_upgrade_level=0; dd_ascensions={'Dark Knight':0,'Abyss Warden':0,'Void Monarch':0}; ultra_unit_unlocked=False; booster_luck=0.0; booster_rolls_left=0
+permanent_luck=0.0; dpd_luck=0.0; deep_dark_essence=0; dk_upgrade_level=0; dd_ascensions={'Dark Knight':0,'Abyss Warden':0,'Void Monarch':0}; ultra_unit_unlocked=False; eclipse_fusion_tokens=0; booster_luck=0.0; booster_rolls_left=0
 BOOSTER_TYPES=['Damage Beacon','Speed Beacon','Range Beacon','Luck Beacon','Gold Beacon']
 BOOSTER_COLORS={'Damage Beacon':(255,105,80),'Speed Beacon':(80,220,255),'Range Beacon':(255,210,90),'Luck Beacon':(190,110,255),'Gold Beacon':(255,190,60)}
 booster_inventory={name:0 for name in BOOSTER_TYPES}; booster_towers=[]; selected_booster=None; pending_boosters=[]; MAX_BOOSTERS=5
 pending_towers=[]; delete_mode=False; cutscene_timer=0; cutscene_title=''; cutscene_color=GOLD
-craters=[]
+craters=[]; eclipse_effects=[]
 roll_btn=pygame.Rect(18,17,142,44); wave_btn=pygame.Rect(174,17,160,44)
 skip_wave_btn=pygame.Rect(680,16,125,48)
 panel=pygame.Rect(735,92,250,606)
@@ -106,6 +106,7 @@ ascension_target='Dark Knight'
 dk_upgrade_menu_btn=pygame.Rect(18,684,320,26)
 dk_upgrade_back_btn=pygame.Rect(350,610,300,48)
 dk_upgrade_buy_btn=pygame.Rect(350,530,300,56)
+dd_fusion_btn=pygame.Rect(350,478,300,44)
 menu_continue=pygame.Rect(350,220,300,52)
 menu_new=pygame.Rect(350,282,300,52)
 menu_slots=pygame.Rect(350,344,300,52)
@@ -135,7 +136,7 @@ def save_game(slot=None):
     filename=slot_filename(slot)
     data={'money':money,'base_hp':base_hp,'wave':wave,'kills':kills,'inventory':inventory,'difficulty':difficulty,'map':selected_map,
           'damage_bonus':damage_bonus,'shop_level':shop_level,'roll_cost':roll_cost,
-          'permanent_luck':permanent_luck,'dpd_luck':dpd_luck,'deep_dark_essence':deep_dark_essence,'dk_upgrade_level':dk_upgrade_level,'dd_ascensions':dd_ascensions,'ultra_unit_unlocked':ultra_unit_unlocked,
+          'permanent_luck':permanent_luck,'dpd_luck':dpd_luck,'deep_dark_essence':deep_dark_essence,'dk_upgrade_level':dk_upgrade_level,'dd_ascensions':dd_ascensions,'ultra_unit_unlocked':ultra_unit_unlocked,'eclipse_fusion_tokens':eclipse_fusion_tokens,
           'placed_towers':[{'x':t.x,'y':t.y,'rarity':t.rarity,'unit':t.unit_name} for t in towers],
           'booster_inventory':booster_inventory, 'placed_boosters':[{'x':b.x,'y':b.y,'type':b.kind} for b in booster_towers]}
     try:
@@ -145,7 +146,7 @@ def save_game(slot=None):
     except OSError as exc: say(f'Save failed: {exc}'); return False
 
 def load_game(slot=None):
-    global money,base_hp,wave,kills,damage_bonus,shop_level,roll_cost,pending_towers,pending_boosters,difficulty,current_slot,permanent_luck,dpd_luck,deep_dark_essence,dk_upgrade_level,dd_ascensions,ultra_unit_unlocked,selected_map,PATH,map_enemy_mult
+    global money,base_hp,wave,kills,damage_bonus,shop_level,roll_cost,pending_towers,pending_boosters,difficulty,current_slot,permanent_luck,dpd_luck,deep_dark_essence,dk_upgrade_level,dd_ascensions,ultra_unit_unlocked,eclipse_fusion_tokens,selected_map,PATH,map_enemy_mult
     slot=slot or current_slot
     if not isinstance(slot, int) or slot < 1 or slot > SAVE_SLOTS:
         say('Invalid save slot!'); return False
@@ -167,7 +168,7 @@ def load_game(slot=None):
         roll_cost=max(25,int(d.get('roll_cost',50)))
         permanent_luck=max(0.0,min(1.0,float(d.get('permanent_luck',0.0))))
         dpd_luck=max(0.0,min(1.0,float(d.get('dpd_luck',d.get('dk_luck',0.0)))))
-        deep_dark_essence=max(0,int(d.get('deep_dark_essence',d.get('dark_essence',0)))); dk_upgrade_level=max(0,min(5,int(d.get('dk_upgrade_level',0)))); dd_ascensions={n:max(0,min(5,int(d.get('dd_ascensions',{}).get(n, dk_upgrade_level if n=='Dark Knight' else 0)))) for n in ('Dark Knight','Abyss Warden','Void Monarch')}; ultra_unit_unlocked=bool(d.get('ultra_unit_unlocked',False));
+        deep_dark_essence=max(0,int(d.get('deep_dark_essence',d.get('dark_essence',0)))); dk_upgrade_level=max(0,min(5,int(d.get('dk_upgrade_level',0)))); dd_ascensions={n:max(0,min(5,int(d.get('dd_ascensions',{}).get(n, dk_upgrade_level if n=='Dark Knight' else 0)))) for n in ('Dark Knight','Abyss Warden','Void Monarch')}; ultra_unit_unlocked=bool(d.get('ultra_unit_unlocked',False)); eclipse_fusion_tokens=max(0,int(d.get('eclipse_fusion_tokens',0)));
         if ultra_unit_unlocked and not any(v[0]=='Eclipse Sovereign' for v in UNIT_POOL['Deep Dark']): UNIT_POOL['Deep Dark'].append(('Eclipse Sovereign',6.0,2.2,.45))
         saved=d.get('placed_towers',[])
         pending_towers=saved if isinstance(saved,list) else []
@@ -282,18 +283,35 @@ def upgrade_dark_knight(unit_name='Dark Knight'):
     else: say(f'{unit_name} ASCENSION {level+1}/5: damage x{1.5**(level+1):.2f}!')
 
 def fuse_deep_dark_ascensions():
-    global ultra_unit_unlocked, selected
-    if not all(dd_ascensions[n]>=5 for n in dd_ascensions):
-        say('All 3 Deep Dark units need Ascension 5!'); return
+    global ultra_unit_unlocked, selected, eclipse_fusion_tokens
+    unit_names=('Dark Knight','Abyss Warden','Void Monarch')
+    if not all(dd_ascensions.get(n,0)>=5 for n in unit_names):
+        say('All 3 Deep Dark units need Ascension 5!'); return False
     if ultra_unit_unlocked:
-        say('Ultra unit fusion is already unlocked!'); return
-    ultra_unit_unlocked=True
+        say('Ultra unit fusion is already unlocked!'); return False
+    # Fusion consumes all three fully ascended towers and replaces them with Eclipse Sovereign.
+    placed={name:next((t for t in towers if t.unit_name==name),None) for name in unit_names}
+    if any(t is None for t in placed.values()):
+        say('Place Dark Knight, Abyss Warden and Void Monarch on the map before fusion!'); return False
+    dark_knight=placed['Dark Knight']
+    spawn_x,spawn_y=dark_knight.x,dark_knight.y
+    for name in unit_names:
+        tower=placed[name]
+        if tower in towers: towers.remove(tower)
     if not any(v[0]=='Eclipse Sovereign' for v in UNIT_POOL['Deep Dark']):
         UNIT_POOL['Deep Dark'].append(('Eclipse Sovereign',6.0,2.2,.45))
-    # Fusion now grants a Deep Dark token and auto-selects it; the next placement is guaranteed to be Eclipse Sovereign.
-    inventory['Deep Dark']+=1
-    selected='Deep Dark'
-    say('FUSION COMPLETE: 1 ECLIPSE SOVEREIGN granted! Place your selected Deep Dark tower.')
+    try:
+        eclipse=Tower(spawn_x,spawn_y,'Deep Dark','Eclipse Sovereign')
+    except (ValueError,IndexError):
+        # If the unit constructor unexpectedly fails, restore consumed towers.
+        towers.extend([placed[n] for n in unit_names])
+        say('Fusion failed: could not create Eclipse Sovereign. Your three towers were restored!'); return False
+    ultra_unit_unlocked=True
+    eclipse_fusion_tokens=0
+    towers.append(eclipse)
+    selected=None
+    say('FUSION COMPLETE! All 3 Deep Dark towers were consumed — ECLIPSE SOVEREIGN HAS APPEARED!')
+    return True
 
 def draw_dark_knight_upgrade_menu():
     overlay=pygame.Surface((WIDTH,HEIGHT),pygame.SRCALPHA); overlay.fill((5,3,15,225)); screen.blit(overlay,(0,0))
@@ -308,13 +326,18 @@ def draw_dark_knight_upgrade_menu():
             pygame.draw.rect(screen,col,pygame.Rect(x,y-4,38,32),border_radius=6)
             pygame.draw.rect(screen,(205,110,255) if n<level else (100,100,120),pygame.Rect(x,y-4,38,32),2,border_radius=6)
             draw_text(str(n+1),x+13,y+4,(245,220,255),SMALL)
-    draw_text('Each level: +50% damage | Level 5 unlocks a unique final ability',240,465,(220,200,255),SMALL)
+    draw_text('Each level: +50% damage | Level 5 unlocks a unique final ability',240,455,(220,200,255),SMALL)
     pygame.draw.rect(screen,(105,40,150),dk_upgrade_buy_btn,border_radius=10); pygame.draw.rect(screen,(220,175,255),dk_upgrade_buy_btn,2,border_radius=10)
     txt=FONT.render(f'ASCEND {ascension_target.upper()} (10 ESS)',True,WHITE); screen.blit(txt,txt.get_rect(center=dk_upgrade_buy_btn.center))
-    fuse_rect=pygame.Rect(350,465,300,50)
-    ready=all(dd_ascensions[n]>=5 for n in unit_names)
+    fuse_rect=dd_fusion_btn
+    ascended=all(dd_ascensions[n]>=5 for n in unit_names)
+    placed=all(any(t.unit_name==n for t in towers) for n in unit_names)
+    ready=ascended and placed and not ultra_unit_unlocked
     pygame.draw.rect(screen,(100,70,150) if ready else (45,40,55),fuse_rect,border_radius=10); pygame.draw.rect(screen,(220,180,255) if ready else (100,100,120),fuse_rect,2,border_radius=10)
-    fusion_label='FUSE 3 ASCENSIONS → ULTRA UNIT' if ready else 'FUSION LOCKED: ASCEND ALL 3 TO 5'
+    if ready: fusion_label='FUSE 3 TOWERS → ECLIPSE SOVEREIGN'
+    elif ultra_unit_unlocked: fusion_label='FUSION COMPLETE'
+    elif not ascended: fusion_label='FUSION LOCKED: ASCEND ALL 3 TO 5'
+    else: fusion_label='FUSION LOCKED: PLACE ALL 3 TOWERS'
     txt=SMALL.render(fusion_label,True,WHITE); screen.blit(txt,txt.get_rect(center=fuse_rect.center))
     pygame.draw.rect(screen,(45,70,105),dk_upgrade_back_btn,border_radius=10); pygame.draw.rect(screen,(220,175,255),dk_upgrade_back_btn,2,border_radius=10)
     txt=FONT.render('BACK TO GAME',True,WHITE); screen.blit(txt,txt.get_rect(center=dk_upgrade_back_btn.center))
@@ -641,26 +664,133 @@ class Crater:
             self.tick=.5
         return self.life>0
     def draw(self):
-        fade=max(0.0,min(1.0,self.life/4.0)); pulse=1.0+0.035*math.sin(self.life*8); r=int(self.radius*pulse)
-        # Huge layered impact: scorched pit, fractured terrain, glowing runic sword scars.
-        surf=pygame.Surface((r*2+8,r*2+8),pygame.SRCALPHA); c=(r+4,r+4)
-        pygame.draw.circle(surf,(5,3,12,int(190*fade)),c,r)
-        pygame.draw.circle(surf,(25,10,43,int(190*fade)),c,int(r*.88))
-        pygame.draw.circle(surf,(70,25,115,int(180*fade)),c,int(r*.72),9)
-        pygame.draw.circle(surf,(155,75,235,int(170*fade)),c,int(r*.60),5)
-        pygame.draw.circle(surf,(225,185,255,int(150*fade)),c,int(r*.42),3)
-        for i in range(18):
-            a=math.tau*i/18+0.18
-            inner=r*.45; outer=r*random.Random(i+31).uniform(.70,1.02)
-            p1=(c[0]+math.cos(a)*inner,c[1]+math.sin(a)*inner)
-            p2=(c[0]+math.cos(a)*outer,c[1]+math.sin(a)*outer)
-            pygame.draw.line(surf,(175,95,255,int(145*fade)),p1,p2,4)
-            if i%3==0: pygame.draw.line(surf,(225,185,255,int(125*fade)),p1,p2,1)
-        # Crossed sword-shaped fractures and runic rim marks.
-        pygame.draw.line(surf,(245,225,255,int(210*fade)),(c[0]-r*.68,c[1]+r*.55),(c[0]+r*.68,c[1]-r*.55),7)
-        pygame.draw.line(surf,(150,65,230,int(190*fade)),(c[0]-r*.62,c[1]-r*.48),(c[0]+r*.62,c[1]+r*.48),6)
-        pygame.draw.circle(surf,(235,190,255,int(170*fade)),c,int(r*.28),2)
-        screen.blit(surf,(int(self.x-r-4),int(self.y-r-4)))
+        fade=max(0.0,min(1.0,self.life/4.0)); pulse=1.0+0.025*math.sin(self.life*7); r=int(self.radius*pulse)
+        # Irregular impact scar: broken terrain plates, a collapsed off-center pit,
+        # jagged shards and separated fissures (not a circular ring with spokes).
+        surf=pygame.Surface((r*2+16,r*2+16),pygame.SRCALPHA); c=(r+8,r+8)
+        rng=random.Random(int(self.x*17+self.y*31))
+        def jagged(radius, count=17, wobble=.24, offset=0.0):
+            pts=[]
+            for i in range(count):
+                a=math.tau*i/count+offset
+                rr=radius*rng.uniform(1-wobble,1+wobble)
+                pts.append((int(c[0]+math.cos(a)*rr),int(c[1]+math.sin(a)*rr*.82)))
+            return pts
+        outer=jagged(r*1.02,19,.22,.13)
+        rim=jagged(r*.77,17,.30,.35)
+        pit=jagged(r*.47,13,.33,.08)
+        pygame.draw.polygon(surf,(8,3,17,int(205*fade)),outer)
+        pygame.draw.polygon(surf,(38,12,62,int(190*fade)),rim)
+        pygame.draw.polygon(surf,(112,35,176,int(115*fade)),rim,5)
+        pygame.draw.polygon(surf,(13,5,24,int(235*fade)),pit)
+        # Off-center violet molten fissure pool, with uneven broken edges.
+        pool=jagged(r*.28,11,.42,.24)
+        pygame.draw.polygon(surf,(85,25,150,int(150*fade)),pool)
+        pygame.draw.polygon(surf,(190,105,255,int(160*fade)),pool,3)
+        # Chunky terrain fragments around the pit; each shard points in a different direction.
+        for i in range(11):
+            a=math.tau*i/11+rng.uniform(-.16,.16)
+            inner=rng.uniform(.43,.60)*r; outer=rng.uniform(.78,1.02)*r
+            spread=rng.uniform(.10,.25)
+            tip=(int(c[0]+math.cos(a)*outer),int(c[1]+math.sin(a)*outer*.82))
+            p1=(int(c[0]+math.cos(a-spread)*inner),int(c[1]+math.sin(a-spread)*inner*.82))
+            p2=(int(c[0]+math.cos(a+spread)*inner),int(c[1]+math.sin(a+spread)*inner*.82))
+            pygame.draw.polygon(surf,(28,8,46,int(180*fade)),[p1,tip,p2])
+            pygame.draw.lines(surf,(150,65,235,int(130*fade)),False,[p1,tip,p2],2)
+        # Broken cracks branch outward, deliberately offset and discontinuous.
+        for i in range(8):
+            a=math.tau*i/8+rng.uniform(-.22,.22)
+            start=rng.uniform(.34,.52)*r; end=rng.uniform(.82,1.10)*r
+            bend=rng.uniform(-.16,.16)*r
+            p0=(int(c[0]+math.cos(a)*start),int(c[1]+math.sin(a)*start*.82))
+            pm=(int(c[0]+math.cos(a+.12)*((start+end)*.52)+bend),int(c[1]+math.sin(a+.12)*((start+end)*.52)*.82))
+            p1=(int(c[0]+math.cos(a)*end),int(c[1]+math.sin(a)*end*.82))
+            pygame.draw.lines(surf,(115,40,190,int(150*fade)),False,[p0,pm,p1],3)
+            if i%2==0:
+                branch=(int(pm[0]+math.cos(a-.5)*r*.18),int(pm[1]+math.sin(a-.5)*r*.15))
+                pygame.draw.line(surf,(190,105,255,int(125*fade)),pm,branch,2)
+        # A few bright, uneven fragments floating above the impact.
+        for i in range(6):
+            a=rng.random()*math.tau; rr=rng.uniform(.58,1.02)*r
+            pos=(int(c[0]+math.cos(a)*rr),int(c[1]+math.sin(a)*rr*.82))
+            size=rng.randint(3,7)
+            pygame.draw.polygon(surf,(205,150,255,int(150*fade)),[(pos[0],pos[1]-size),(pos[0]+size,pos[1]+size//2),(pos[0]-size//2,pos[1]+size)])
+        screen.blit(surf,(int(self.x-r-8),int(self.y-r-8)))
+
+class EclipseAttackEffect:
+    """Animated purple cosmic slash, portal vortex and black-hole eclipse."""
+    def __init__(self, kind, x, y, direction=0, radius=230, duration=0.85):
+        self.kind=kind; self.x=float(x); self.y=float(y); self.direction=direction
+        self.radius=radius; self.duration=duration; self.life=duration
+    def update(self, dt):
+        self.life-=dt
+        return self.life>0
+    def draw(self):
+        progress=max(0.0,min(1.0,1.0-self.life/self.duration)); fade=max(0.0,1.0-progress)
+        x,y=int(self.x),int(self.y)
+        if self.kind=='cleave':
+            # Layered curved blade trail: violet outer glow, magenta body, pale edge.
+            surf=pygame.Surface((WIDTH,HEIGHT),pygame.SRCALPHA)
+            sweep=1.30; start=self.direction-0.78+progress*0.22
+            points=[]
+            for i in range(21):
+                t=i/20; ang=start+sweep*t; r=(80+205*t)*(0.85+0.15*progress)
+                bend=math.sin(t*math.pi)*22
+                points.append((x+math.cos(ang)*r-math.sin(ang)*bend,
+                              y+math.sin(ang)*r+math.cos(ang)*bend))
+            thickness=max(3,int(30*(1-progress)+8))
+            pygame.draw.lines(surf,(105,20,235,int(95*fade)),False,points,thickness+30)
+            pygame.draw.lines(surf,(235,30,180,int(175*fade)),False,points,thickness+12)
+            pygame.draw.lines(surf,(255,115,220,int(210*fade)),False,points,thickness)
+            pygame.draw.lines(surf,(255,230,255,int(235*fade)),False,points,max(2,thickness//4))
+            # Flying sparks along the slash.
+            for i in range(12):
+                t=(i/12+progress*0.8)%1.0; ang=start+sweep*t
+                r=85+195*t
+                px=x+math.cos(ang)*r; py=y+math.sin(ang)*r
+                pygame.draw.circle(surf,(235,150,255,int(190*fade)),(int(px),int(py)),max(1,4-int(progress*3)))
+            screen.blit(surf,(0,0))
+        elif self.kind=='nova':
+            # Expanding portal with rotating rings and a dark vortex center.
+            r=max(8,int(self.radius*(0.22+0.78*progress)))
+            surf=pygame.Surface((r*2+20,r*2+20),pygame.SRCALPHA); c=(r+10,r+10)
+            surf.set_alpha(None)
+            pygame.draw.circle(surf,(12,0,28,int(190*fade)),c,int(r*.74))
+            pygame.draw.circle(surf,(5,0,12,int(220*fade)),c,int(r*.46))
+            for ring,clr,thick in ((1.0,(150,35,255),9),(.88,(225,120,255),4),(.68,(90,20,210),6)):
+                pygame.draw.circle(surf,(*clr,int(220*fade)),c,int(r*ring),max(1,int(thick*fade)))
+            # Curving spiral arcs, made from short segments for a vortex effect.
+            for arm in range(4):
+                spiral=[]
+                for i in range(45):
+                    t=i/44; ang=arm*math.tau/4+progress*4.2+t*math.tau*1.45
+                    rr=r*(0.18+0.82*t)
+                    spiral.append((c[0]+math.cos(ang)*rr,c[1]+math.sin(ang)*rr))
+                pygame.draw.lines(surf,(190,95,255,int(170*fade)),False,spiral,max(1,int(4*fade)))
+            for i in range(28):
+                ang=i*math.tau/28+progress*3.2
+                p1=(c[0]+math.cos(ang)*r*.72,c[1]+math.sin(ang)*r*.72)
+                p2=(c[0]+math.cos(ang)*r*1.08,c[1]+math.sin(ang)*r*1.08)
+                pygame.draw.line(surf,(220,155,255,int(175*fade)),p1,p2,max(1,int(3*fade)))
+            pygame.draw.circle(surf,(245,220,255,int(220*fade)),c,max(2,int(r*.10)))
+            screen.blit(surf,(x-r-10,y-r-10))
+        elif self.kind=='eclipse':
+            # Screen-wide dim and a black hole surrounded by layered purple event horizon.
+            overlay=pygame.Surface((WIDTH,HEIGHT),pygame.SRCALPHA); overlay.fill((8,0,20,int(85*fade)))
+            screen.blit(overlay,(0,0)); r=max(12,int(34+self.radius*progress))
+            halo=pygame.Surface((r*2+20,r*2+20),pygame.SRCALPHA); c=(r+10,r+10)
+            pygame.draw.circle(halo,(95,15,205,int(65*fade)),c,int(r*1.18))
+            pygame.draw.circle(halo,(160,45,255,int(220*fade)),c,r,max(2,int(12*fade)))
+            pygame.draw.circle(halo,(245,180,255,int(220*fade)),c,max(1,int(r*.91)),max(1,int(4*fade)))
+            pygame.draw.circle(halo,(40,5,95,int(200*fade)),c,max(1,int(r*.78)),max(1,int(5*fade)))
+            pygame.draw.circle(halo,(2,0,8,int(255*fade)),c,int(r*.63))
+            for i in range(48):
+                ang=i*math.tau/48-progress*2.4
+                inner=r*.72; outer=r*(1.12+(i%5)*.055)
+                p1=(c[0]+math.cos(ang)*inner,c[1]+math.sin(ang)*inner)
+                p2=(c[0]+math.cos(ang)*outer,c[1]+math.sin(ang)*outer)
+                pygame.draw.line(halo,(185,90,255,int(175*fade)),p1,p2,max(1,int(2*fade)))
+            screen.blit(halo,(x-r-10,y-r-10))
 
 class Tower:
     def __init__(self,x,y,rarity,unit_name=None):
@@ -669,8 +799,10 @@ class Tower:
         already={t.unit_name for t in towers}
         chosen=next((v for v in variants if v[0]==unit_name),None)
         if rarity=='Deep Dark':
-            # Deep Dark variants are unique: one each, never duplicates. Fusion grants a guaranteed Eclipse Sovereign token.
-            if ultra_unit_unlocked and 'Eclipse Sovereign' not in already and unit_name is None:
+            # A pending fusion token always forces the next Deep Dark placement to be Eclipse Sovereign.
+            if eclipse_fusion_tokens>0 and 'Eclipse Sovereign' not in already and unit_name is None:
+                chosen=next((v for v in variants if v[0]=='Eclipse Sovereign'),None)
+            elif ultra_unit_unlocked and 'Eclipse Sovereign' not in already and unit_name is None:
                 chosen=next((v for v in variants if v[0]=='Eclipse Sovereign'),None)
             # Deep Dark variants are unique: one each, never duplicates.
             unique_names={'Dark Knight','Abyss Warden','Void Monarch','Eclipse Sovereign'}
@@ -700,8 +832,11 @@ class Tower:
         self.anim_clock=0.0
         self.attack_flash=0.0
         self.dk_attack_count=0
+        # Eclipse Sovereign's own ability state (not shared with Dark Knight).
+        self.eclipse_ability_flash=0.0
     def update(self,dt):
         self.anim_clock+=dt; self.attack_flash=max(0.0,self.attack_flash-dt)
+        self.eclipse_ability_flash=max(0.0,self.eclipse_ability_flash-dt)
         self.cool-=dt
         if self.cool>0: return
         active_boosters=booster_effects_for(self)
@@ -718,19 +853,51 @@ class Tower:
                 if e is not target and math.hypot(e.x-target.x,e.y-target.y)<=180: e.hp-=int(shot_damage*0.8)
         if self.unit_name=='Void Monarch' and dd_ascensions.get(self.unit_name,0)>=5:
             shot_damage=int(shot_damage*1.75)
-        if self.unit_name in ('Dark Knight','Eclipse Sovereign'):
-            # Deep Dark melee attack with a large impact effect: a dramatic wide sword slam and crater.
+        if self.unit_name=='Eclipse Sovereign':
+            # Signature attack: Eclipse Cleave, followed by two distinct ultra abilities.
+            self.attack_flash=0.55
+            self.eclipse_ability_flash=0.7
+            self.dk_attack_count+=1
+            eclipse_effects.append(EclipseAttackEffect('cleave',target.x,target.y,math.atan2(target.y-self.y,target.x-self.x)))
+            base= self.damage+damage_bonus
+            craters.append(Crater(target.x,target.y,base*2.0,185,4.5))
+            particles.extend(Particle(target.x,target.y,random.choice([(95,20,180),(205,75,255),(240,210,255),(20,5,50)])) for _ in range(55))
+            # ULTRA ABILITY 1 — Rift Nova every third strike: damage and brief freeze in a large radius.
+            if self.dk_attack_count%3==0:
+                radius=230
+                for e in list(enemies):
+                    if math.hypot(e.x-target.x,e.y-target.y)<=radius:
+                        e.hp-=int(base*4.0)
+                        e.frozen=max(e.frozen,0.65)
+                craters.append(Crater(target.x,target.y,base*1.1,radius,2.8))
+                eclipse_effects.append(EclipseAttackEffect('nova',target.x,target.y,radius=radius,duration=0.95))
+                particles.extend(Particle(target.x,target.y,(170,65,255)) for _ in range(90))
+                say('ECLIPSE SOVEREIGN: RIFT NOVA!',1.6)
+            # ULTRA ABILITY 2 — Total Eclipse every seventh strike: global pulse + boss bonus.
+            if self.dk_attack_count%7==0:
+                eclipse_effects.append(EclipseAttackEffect('eclipse',target.x,target.y,radius=WIDTH*0.8,duration=1.35))
+                for e in list(enemies):
+                    e.hp-=int(base*6.0*(1.5 if e.boss else 1.0))
+                    e.frozen=max(e.frozen,0.9)
+                    particles.extend(Particle(e.x,e.y,(235,170,255)) for _ in range(5))
+                particles.extend(Particle(target.x,target.y,(255,235,255)) for _ in range(120))
+                say('ULTRA ABILITY: TOTAL ECLIPSE!',2.0)
+            self.cool=2.35
+            if any(e.final_boss and math.hypot(e.x-self.x,e.y-self.y)<=205 for e in enemies): self.cool+=1.5
+            return
+        if self.unit_name=='Dark Knight':
+            # Dark Knight keeps its original soul-crater attack and ascension milestone.
             self.attack_flash=0.42
             self.dk_attack_count+=1
             craters.append(Crater(target.x,target.y,(self.damage+damage_bonus)*1.35,158,4.0))
             particles.extend(Particle(target.x,target.y,random.choice([(150,80,255),(210,175,255),(70,25,120),(245,225,255)])) for _ in range(42))
-            if (dk_upgrade_level>=5 and self.unit_name=='Dark Knight' and self.dk_attack_count%10==0) or (ultra_unit_unlocked and self.unit_name=='Eclipse Sovereign' and self.dk_attack_count%5==0):
+            if dk_upgrade_level>=5 and self.dk_attack_count%10==0:
                 bonus_target=max(targets,key=lambda e:e.hp) if targets else target
-                bonus_target.hp-=int((self.damage+damage_bonus)*2.5)  # immediate bonus strike
+                bonus_target.hp-=int((self.damage+damage_bonus)*2.5)
                 craters.append(Crater(bonus_target.x,bonus_target.y,(self.damage+damage_bonus)*2.5,210,5.0))
                 particles.extend(Particle(bonus_target.x,bonus_target.y,(225,170,255)) for _ in range(70))
                 say('DARK KNIGHT: EXTRA SOUL STRIKE!',1.2)
-            self.cool=2.8 if self.unit_name=='Eclipse Sovereign' else 4.0  # Deep Dark melee cooldown.
+            self.cool=4.0
             if any(e.final_boss and math.hypot(e.x-self.x,e.y-self.y)<=205 for e in enemies): self.cool+=3.0
             return
         splash=self.unit_name in AOE_UNITS or self.rarity in ('Mythic','Ancient','Divine','Celestial','Void','Omega','Infinity','Deep Dark')
@@ -747,6 +914,10 @@ class Tower:
         name = self.unit_name.lower()
         if name == 'dark knight':
             col = (185, 35, 255)  # neon purple
+        # Eclipse Sovereign floats and gently sways instead of standing rigidly.
+        if name == 'eclipse sovereign':
+            x += int(math.sin(self.anim_clock * 1.7) * 3.0)
+            y += int(math.sin(self.anim_clock * 2.3) * 4.0)
 
         # Animated rarity glow, pulsing outline, and idle energy ring.
         pulse=1.0+0.08*math.sin(self.anim_clock*3.0)
@@ -762,7 +933,51 @@ class Tower:
         pygame.draw.arc(screen, (105,115,135), (x-19,y-17,38,38),0,math.pi,2)
         pygame.draw.circle(screen, (28, 34, 45), (x, y), 21)
         pygame.draw.circle(screen, col, (x, y), 22, 2)
-        if any(k in name for k in ('sniper', 'piercer', 'railgun')):
+        if name=='eclipse sovereign':
+            # Eclipse Sovereign: obsidian armor, crown, cyan chest-core, violet eclipse,
+            # and long floating shadow ribbons based on the user's visual reference.
+            pulse=1.0+0.10*math.sin(self.anim_clock*4.0)
+            halo=int(42*pulse)
+            # Cosmic eclipse halo and outer purple portal.
+            pygame.draw.circle(screen,(8,1,18),(x,y),halo)
+            pygame.draw.circle(screen,(92,20,170),(x,y),halo,3)
+            pygame.draw.circle(screen,(205,90,255),(x,y),int(34*pulse),2)
+            pygame.draw.arc(screen,(245,205,255),(x-48,y-48,96,96),self.anim_clock*1.1,self.anim_clock*1.1+math.pi*1.35,3)
+            pygame.draw.arc(screen,(125,35,235),(x-53,y-53,106,106),-self.anim_clock*0.8,-self.anim_clock*0.8+math.pi*1.2,2)
+            # Sweeping shadow ribbons / cape silhouette behind the body.
+            pygame.draw.polygon(screen,(7,2,18),[(x-9,y-7),(x-27,y-16),(x-42,y-24),(x-32,y-7),(x-46,y+8),(x-23,y+13),(x-13,y+19)])
+            pygame.draw.polygon(screen,(7,2,18),[(x+9,y-7),(x+27,y-16),(x+42,y-24),(x+32,y-7),(x+46,y+8),(x+23,y+13),(x+13,y+19)])
+            pygame.draw.polygon(screen,(22,4,42),[(x-13,y+4),(x-32,y+18),(x-47,y+29),(x-35,y+26),(x-24,y+38),(x-8,y+23)])
+            pygame.draw.polygon(screen,(22,4,42),[(x+13,y+4),(x+32,y+18),(x+47,y+29),(x+35,y+26),(x+24,y+38),(x+8,y+23)])
+            # Shoulder plates and armored torso.
+            pygame.draw.polygon(screen,(5,3,14),[(x-9,y-18),(x-20,y-24),(x-34,y-17),(x-27,y-7),(x-16,y-9)])
+            pygame.draw.polygon(screen,(5,3,14),[(x+9,y-18),(x+20,y-24),(x+34,y-17),(x+27,y-7),(x+16,y-9)])
+            pygame.draw.polygon(screen,(75,22,135),[(x-19,y-18),(x-10,y-25),(x+10,y-25),(x+19,y-18),(x+14,y+17),(x,y+25),(x-14,y+17)])
+            pygame.draw.polygon(screen,(8,3,20),[(x-13,y-17),(x-7,y-22),(x+7,y-22),(x+13,y-17),(x+10,y+12),(x,y+21),(x-10,y+12)])
+            pygame.draw.polygon(screen,(160,65,255),[(x-18,y-17),(x-10,y-23),(x,y-20),(x+10,y-23),(x+18,y-17),(x+12,y+14),(x,y+23),(x-12,y+14)],2)
+            # Crowned helm with bright cyan face slit.
+            pygame.draw.polygon(screen,(5,2,16),[(x-11,y-24),(x-16,y-37),(x-8,y-32),(x,y-43),(x+8,y-32),(x+16,y-37),(x+11,y-24),(x+7,y-13),(x-7,y-13)])
+            pygame.draw.polygon(screen,(110,35,210),[(x-11,y-24),(x-16,y-37),(x-8,y-32),(x,y-43),(x+8,y-32),(x+16,y-37),(x+11,y-24)],2)
+            pygame.draw.line(screen,(70,220,255),(x-7,y-26),(x+7,y-26),3)
+            pygame.draw.line(screen,(185,245,255),(x-4,y-26),(x+4,y-26),1)
+            # Chest orb, concentric cyan glow.
+            pygame.draw.circle(screen,(15,75,120),(x,y-5),11)
+            pygame.draw.circle(screen,(80,220,255),(x,y-5),8,2)
+            pygame.draw.circle(screen,(230,255,255),(x,y-5),4)
+            pygame.draw.circle(screen,(190,255,255),(x,y-5),2)
+            # Four orbiting obsidian shards with violet edges.
+            for shard in range(4):
+                ang=self.anim_clock*1.5+shard*math.tau/4
+                sx=x+math.cos(ang)*39; sy=y+math.sin(ang)*30
+                pts=[(int(sx),int(sy-6)),(int(sx+5),int(sy)),(int(sx),int(sy+6)),(int(sx-5),int(sy))]
+                pygame.draw.polygon(screen,(9,2,22),pts)
+                pygame.draw.polygon(screen,(200,105,255),pts,1)
+            if self.attack_flash>0:
+                pygame.draw.circle(screen,(255,235,255),(x,y),int(48+14*math.sin(self.anim_clock*20)),3)
+            if self.eclipse_ability_flash>0:
+                pygame.draw.circle(screen,(175,45,255),(x,y),int(60+12*math.sin(self.anim_clock*18)),3)
+                pygame.draw.circle(screen,(245,220,255),(x,y),int(50+8*math.sin(self.anim_clock*18)),1)
+        elif any(k in name for k in ('sniper', 'piercer', 'railgun')):
             pygame.draw.rect(screen, (48, 54, 65), (x-13, y-10, 26, 22), border_radius=5)
             pygame.draw.rect(screen, (85, 95, 110), (x-4, y-4, 25, 8), border_radius=3)
             pygame.draw.rect(screen, col, (x+16, y-2, 12, 4), border_radius=2)
@@ -923,6 +1138,9 @@ class Tower:
                 pygame.draw.circle(screen,WHITE,(int(px),int(py)),1)
         label = SMALL.render(self.unit_name, True, WHITE)
         screen.blit(label, label.get_rect(center=(x, y-32)))
+        if self.unit_name=='Eclipse Sovereign':
+            ability_label=SMALL.render('RIFT NOVA / TOTAL ECLIPSE',True,(220,155,255))
+            screen.blit(ability_label,ability_label.get_rect(center=(x,y+36)))
         if self.passive:
             p_label=SMALL.render('INFINITY PASSIVE',True,(220,180,255))
             screen.blit(p_label,p_label.get_rect(center=(x,y+34)))
@@ -1281,7 +1499,7 @@ while running:
             if map_select_back.collidepoint(mx,my): state='menu'
             elif map_select_start.collidepoint(mx,my):
                 selected_map=map_menu_selection; PATH=MAPS[selected_map]['path']; map_enemy_mult=MAPS[selected_map]['enemy_mult']
-                money=300; base_hp=25; wave=0; kills=0; inventory={r:0 for r in RARITIES}; towers.clear(); enemies.clear(); bullets.clear(); particles.clear(); craters.clear(); wave_active=False; to_spawn=0; boss_wave=False; game_over=False; selected=None; damage_bonus=0; shop_level=0; roll_cost=50; permanent_luck=0.0; dpd_luck=0.0; deep_dark_essence=0; dk_upgrade_level=0; dd_ascensions={'Dark Knight':0,'Abyss Warden':0,'Void Monarch':0}; ultra_unit_unlocked=False; booster_luck=0.0; booster_rolls_left=0; pending_towers=[]; pending_boosters=[]; booster_inventory={name:0 for name in BOOSTER_TYPES}; booster_towers.clear(); selected_booster=None; delete_mode=False; state='game'; say(f'New game started on {selected_map}!')
+                money=300; base_hp=25; wave=0; kills=0; inventory={r:0 for r in RARITIES}; towers.clear(); enemies.clear(); bullets.clear(); particles.clear(); craters.clear(); eclipse_effects.clear(); wave_active=False; to_spawn=0; boss_wave=False; game_over=False; selected=None; damage_bonus=0; shop_level=0; roll_cost=50; permanent_luck=0.0; dpd_luck=0.0; deep_dark_essence=0; dk_upgrade_level=0; dd_ascensions={'Dark Knight':0,'Abyss Warden':0,'Void Monarch':0}; ultra_unit_unlocked=False; eclipse_fusion_tokens=0; booster_luck=0.0; booster_rolls_left=0; pending_towers=[]; pending_boosters=[]; booster_inventory={name:0 for name in BOOSTER_TYPES}; booster_towers.clear(); selected_booster=None; delete_mode=False; state='game'; say(f'New game started on {selected_map}!')
             else:
                 picked=next((i for i,r in enumerate(map_select_buttons) if r.collidepoint(mx,my)),None)
                 if picked is not None: map_menu_selection=list(MAPS)[picked]
@@ -1291,7 +1509,7 @@ while running:
             if dk_upgrade_back_btn.collidepoint(mx,my): state='game'
             elif 200<=my<=440 and mx<430: ascension_target=('Dark Knight','Abyss Warden','Void Monarch')[min(2,max(0,(my-225)//78))]; say(f'Selected {ascension_target} for ascension')
             elif dk_upgrade_buy_btn.collidepoint(mx,my): upgrade_dark_knight(ascension_target)
-            elif pygame.Rect(350,465,300,50).collidepoint(mx,my): fuse_deep_dark_ascensions()
+            elif dd_fusion_btn.collidepoint(mx,my): fuse_deep_dark_ascensions()
         if state=='game' and event.type==pygame.MOUSEBUTTONDOWN and not game_over:
             mx,my=event.pos
             if dk_upgrade_menu_btn.collidepoint(mx,my):
@@ -1346,7 +1564,9 @@ while running:
                             if new_tower.unit_name in ('Time Breaker','Dark Knight','Abyss Warden','Void Monarch','Eclipse Sovereign') and any(t.unit_name==new_tower.unit_name for t in towers):
                                 say(f'Only one {new_tower.unit_name} can be placed at a time!')
                             else:
-                                towers.append(new_tower); inventory[selected]-=1; say(f'{selected} tower placed! Unit chosen randomly.'); selected=None
+                                towers.append(new_tower); inventory[selected]-=1
+                                if new_tower.unit_name=='Eclipse Sovereign' and eclipse_fusion_tokens>0: eclipse_fusion_tokens-=1
+                                say(f'{new_tower.unit_name} tower placed!'); selected=None
                         except ValueError as exc: say(str(exc))
                 else: say('You do not own this tower!')
             elif mx<MAP_W and selected: say('Cannot place tower there!')
@@ -1372,6 +1592,8 @@ while running:
             if not c.update(game_dt) and c in craters: craters.remove(c)
         for p in particles[:]:
             if not p.update(game_dt) and p in particles: particles.remove(p)
+        for fx in eclipse_effects[:]:
+            if not fx.update(game_dt) and fx in eclipse_effects: eclipse_effects.remove(fx)
         if wave_active and to_spawn==0 and not enemies: wave_active=False; wave_bonus=int(50*difficulty_scale()); money+=wave_bonus; say(f'Wave {wave} complete! +{wave_bonus} gold')
         if base_hp<=0: game_over=True
         draw_background()
@@ -1381,6 +1603,7 @@ while running:
         for e in enemies: e.draw()
         for b in bullets: b.draw()
         for p in particles: p.draw()
+        for fx in eclipse_effects: fx.draw()
         draw_ui(); pygame.display.flip()
         if state=='dk_upgrade': draw_dark_knight_upgrade_menu()
     else:

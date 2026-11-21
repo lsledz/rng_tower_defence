@@ -1,33 +1,33 @@
 {
-  "money": 17,
+  "money": 10897617,
   "base_hp": 25,
-  "wave": 37,
-  "kills": 5590,
+  "wave": 99,
+  "kills": 36769,
   "inventory": {
-    "Common": 1,
-    "Uncommon": 0,
-    "Rare": 1,
-    "Super": 0,
-    "Epic": 0,
-    "Ultra": 0,
-    "Legendary": 1,
-    "Mythic": 2,
-    "Ancient": 2,
-    "Divine": 1,
-    "Celestial": 1,
-    "Void": 0,
-    "Omega": 2,
-    "Infinity": 31,
-    "Deep Dark": 0
+    "Common": 32049,
+    "Uncommon": 35708,
+    "Rare": 34942,
+    "Super": 25042,
+    "Epic": 19686,
+    "Ultra": 14152,
+    "Legendary": 8408,
+    "Mythic": 6271,
+    "Ancient": 4210,
+    "Divine": 2772,
+    "Celestial": 2187,
+    "Void": 1465,
+    "Omega": 1066,
+    "Infinity": 615,
+    "Deep Dark": 3
   },
   "difficulty": "Super Hard",
   "map": "Ultra Hard",
-  "damage_bonus": 0,
-  "shop_level": 0,
+  "damage_bonus": 1335,
+  "shop_level": 267,
   "roll_cost": 25,
   "permanent_luck": 1.0,
   "dpd_luck": 1.0,
-  "deep_dark_essence": 0,
+  "deep_dark_essence": 1,
   "dk_upgrade_level": 5,
   "dd_ascensions": {
     "Dark Knight": 5,
@@ -35,82 +35,47 @@
     "Void Monarch": 5
   },
   "ultra_unit_unlocked": true,
+  "eclipse_fusion_tokens": 0,
   "placed_towers": [
     {
-      "x": 222,
-      "y": 237,
-      "rarity": "Infinity",
-      "unit": "Infinity Core"
-    },
-    {
-      "x": 222,
-      "y": 183,
-      "rarity": "Infinity",
-      "unit": "Time Breaker"
-    },
-    {
-      "x": 219,
-      "y": 292,
-      "rarity": "Infinity",
-      "unit": "Omniverse Cannon"
-    },
-    {
-      "x": 350,
-      "y": 258,
+      "x": 386.0,
+      "y": 316.0,
       "rarity": "Deep Dark",
-      "unit": "Dark Knight"
-    },
-    {
-      "x": 351,
-      "y": 211,
-      "rarity": "Deep Dark",
-      "unit": "Abyss Warden"
-    },
-    {
-      "x": 273,
-      "y": 150,
-      "rarity": "Deep Dark",
-      "unit": "Void Monarch"
-    },
-    {
-      "x": 495,
-      "y": 633,
-      "rarity": "Infinity",
-      "unit": "Infinity Core"
+      "unit": "Eclipse Sovereign"
     }
   ],
   "booster_inventory": {
-    "Damage Beacon": 5,
+    "Damage Beacon": 3,
     "Speed Beacon": 2,
-    "Range Beacon": 2,
-    "Luck Beacon": 2,
+    "Range Beacon": 1,
+    "Luck Beacon": 5,
     "Gold Beacon": 5
   },
   "placed_boosters": [
     {
-      "x": 677.0,
-      "y": 600.0,
-      "type": "Luck Beacon"
-    },
-    {
-      "x": 634.0,
-      "y": 599.0,
-      "type": "Luck Beacon"
-    },
-    {
-      "x": 678.0,
-      "y": 645.0,
-      "type": "Luck Beacon"
-    },
-    {
-      "x": 272.0,
-      "y": 209.0,
+      "x": 423.0,
+      "y": 388.0,
       "type": "Speed Beacon"
     },
     {
-      "x": 267.0,
-      "y": 253.0,
+      "x": 365.0,
+      "y": 391.0,
       "type": "Speed Beacon"
+    },
+    {
+      "x": 403.0,
+      "y": 252.0,
+      "type": "Damage Beacon"
+    },
+    {
+      "x": 358.0,
+      "y": 250.0,
+      "type": "Damage Beacon"
+    },
+    {
+      "x": 393.0,
+      "y": 431.0,
+      "type": "Range Beacon"
     }
   ]
 }
