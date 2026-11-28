@@ -1,8 +1,8 @@
 {
-  "money": 10897617,
+  "money": 10925242,
   "base_hp": 25,
-  "wave": 99,
-  "kills": 36769,
+  "wave": 100,
+  "kills": 36770,
   "inventory": {
     "Common": 32049,
     "Uncommon": 35708,
@@ -36,6 +36,7 @@
   },
   "ultra_unit_unlocked": true,
   "eclipse_fusion_tokens": 0,
+  "eclipse_upgrade_level": 5,
   "placed_towers": [
     {
       "x": 386.0,

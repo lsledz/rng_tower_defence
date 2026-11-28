@@ -81,7 +81,7 @@ inventory={r:0 for r in RARITIES}; towers=[]; enemies=[]; bullets=[]; particles=
 msg='Roll a tower, then click grass to place it!'; msg_time=4
 wave_active=False; to_spawn=0; spawn_timer=0; boss_wave=False; game_over=False
 roll_cost=50; damage_bonus=0; shop_level=0; roll_anim=0; roll_result='Common'; roll_final='Common'; roll_tick=0
-permanent_luck=0.0; dpd_luck=0.0; deep_dark_essence=0; dk_upgrade_level=0; dd_ascensions={'Dark Knight':0,'Abyss Warden':0,'Void Monarch':0}; ultra_unit_unlocked=False; eclipse_fusion_tokens=0; booster_luck=0.0; booster_rolls_left=0
+permanent_luck=0.0; dpd_luck=0.0; deep_dark_essence=0; dk_upgrade_level=0; dd_ascensions={'Dark Knight':0,'Abyss Warden':0,'Void Monarch':0}; ultra_unit_unlocked=False; eclipse_fusion_tokens=0; eclipse_upgrade_level=0; booster_luck=0.0; booster_rolls_left=0
 BOOSTER_TYPES=['Damage Beacon','Speed Beacon','Range Beacon','Luck Beacon','Gold Beacon']
 BOOSTER_COLORS={'Damage Beacon':(255,105,80),'Speed Beacon':(80,220,255),'Range Beacon':(255,210,90),'Luck Beacon':(190,110,255),'Gold Beacon':(255,190,60)}
 booster_inventory={name:0 for name in BOOSTER_TYPES}; booster_towers=[]; selected_booster=None; pending_boosters=[]; MAX_BOOSTERS=5
@@ -104,6 +104,9 @@ state='menu'
 dk_upgrade_level=0
 ascension_target='Dark Knight'
 dk_upgrade_menu_btn=pygame.Rect(18,684,320,26)
+eclipse_upgrade_menu_btn=pygame.Rect(350,684,300,26)
+eclipse_upgrade_back_btn=pygame.Rect(350,610,300,48)
+eclipse_upgrade_buy_btn=pygame.Rect(350,535,300,52)
 dk_upgrade_back_btn=pygame.Rect(350,610,300,48)
 dk_upgrade_buy_btn=pygame.Rect(350,530,300,56)
 dd_fusion_btn=pygame.Rect(350,478,300,44)
@@ -136,7 +139,7 @@ def save_game(slot=None):
     filename=slot_filename(slot)
     data={'money':money,'base_hp':base_hp,'wave':wave,'kills':kills,'inventory':inventory,'difficulty':difficulty,'map':selected_map,
           'damage_bonus':damage_bonus,'shop_level':shop_level,'roll_cost':roll_cost,
-          'permanent_luck':permanent_luck,'dpd_luck':dpd_luck,'deep_dark_essence':deep_dark_essence,'dk_upgrade_level':dk_upgrade_level,'dd_ascensions':dd_ascensions,'ultra_unit_unlocked':ultra_unit_unlocked,'eclipse_fusion_tokens':eclipse_fusion_tokens,
+          'permanent_luck':permanent_luck,'dpd_luck':dpd_luck,'deep_dark_essence':deep_dark_essence,'dk_upgrade_level':dk_upgrade_level,'dd_ascensions':dd_ascensions,'ultra_unit_unlocked':ultra_unit_unlocked,'eclipse_fusion_tokens':eclipse_fusion_tokens,'eclipse_upgrade_level':eclipse_upgrade_level,
           'placed_towers':[{'x':t.x,'y':t.y,'rarity':t.rarity,'unit':t.unit_name} for t in towers],
           'booster_inventory':booster_inventory, 'placed_boosters':[{'x':b.x,'y':b.y,'type':b.kind} for b in booster_towers]}
     try:
@@ -146,7 +149,7 @@ def save_game(slot=None):
     except OSError as exc: say(f'Save failed: {exc}'); return False
 
 def load_game(slot=None):
-    global money,base_hp,wave,kills,damage_bonus,shop_level,roll_cost,pending_towers,pending_boosters,difficulty,current_slot,permanent_luck,dpd_luck,deep_dark_essence,dk_upgrade_level,dd_ascensions,ultra_unit_unlocked,eclipse_fusion_tokens,selected_map,PATH,map_enemy_mult
+    global money,base_hp,wave,kills,damage_bonus,shop_level,roll_cost,pending_towers,pending_boosters,difficulty,current_slot,permanent_luck,dpd_luck,deep_dark_essence,dk_upgrade_level,dd_ascensions,ultra_unit_unlocked,eclipse_fusion_tokens,eclipse_upgrade_level,selected_map,PATH,map_enemy_mult
     slot=slot or current_slot
     if not isinstance(slot, int) or slot < 1 or slot > SAVE_SLOTS:
         say('Invalid save slot!'); return False
@@ -168,7 +171,7 @@ def load_game(slot=None):
         roll_cost=max(25,int(d.get('roll_cost',50)))
         permanent_luck=max(0.0,min(1.0,float(d.get('permanent_luck',0.0))))
         dpd_luck=max(0.0,min(1.0,float(d.get('dpd_luck',d.get('dk_luck',0.0)))))
-        deep_dark_essence=max(0,int(d.get('deep_dark_essence',d.get('dark_essence',0)))); dk_upgrade_level=max(0,min(5,int(d.get('dk_upgrade_level',0)))); dd_ascensions={n:max(0,min(5,int(d.get('dd_ascensions',{}).get(n, dk_upgrade_level if n=='Dark Knight' else 0)))) for n in ('Dark Knight','Abyss Warden','Void Monarch')}; ultra_unit_unlocked=bool(d.get('ultra_unit_unlocked',False)); eclipse_fusion_tokens=max(0,int(d.get('eclipse_fusion_tokens',0)));
+        deep_dark_essence=max(0,int(d.get('deep_dark_essence',d.get('dark_essence',0)))); dk_upgrade_level=max(0,min(5,int(d.get('dk_upgrade_level',0)))); dd_ascensions={n:max(0,min(5,int(d.get('dd_ascensions',{}).get(n, dk_upgrade_level if n=='Dark Knight' else 0)))) for n in ('Dark Knight','Abyss Warden','Void Monarch')}; ultra_unit_unlocked=bool(d.get('ultra_unit_unlocked',False)); eclipse_fusion_tokens=max(0,int(d.get('eclipse_fusion_tokens',0))); eclipse_upgrade_level=max(0,min(5,int(d.get('eclipse_upgrade_level',0))));
         if ultra_unit_unlocked and not any(v[0]=='Eclipse Sovereign' for v in UNIT_POOL['Deep Dark']): UNIT_POOL['Deep Dark'].append(('Eclipse Sovereign',6.0,2.2,.45))
         saved=d.get('placed_towers',[])
         pending_towers=saved if isinstance(saved,list) else []
@@ -283,7 +286,7 @@ def upgrade_dark_knight(unit_name='Dark Knight'):
     else: say(f'{unit_name} ASCENSION {level+1}/5: damage x{1.5**(level+1):.2f}!')
 
 def fuse_deep_dark_ascensions():
-    global ultra_unit_unlocked, selected, eclipse_fusion_tokens
+    global ultra_unit_unlocked, selected, eclipse_fusion_tokens, state
     unit_names=('Dark Knight','Abyss Warden','Void Monarch')
     if not all(dd_ascensions.get(n,0)>=5 for n in unit_names):
         say('All 3 Deep Dark units need Ascension 5!'); return False
@@ -307,11 +310,52 @@ def fuse_deep_dark_ascensions():
         towers.extend([placed[n] for n in unit_names])
         say('Fusion failed: could not create Eclipse Sovereign. Your three towers were restored!'); return False
     ultra_unit_unlocked=True
+    eclipse_upgrade_level=0
     eclipse_fusion_tokens=0
     towers.append(eclipse)
     selected=None
+    state='eclipse_upgrade'
     say('FUSION COMPLETE! All 3 Deep Dark towers were consumed — ECLIPSE SOVEREIGN HAS APPEARED!')
     return True
+
+ECLIPSE_UPGRADES=[
+    ('Awakening',5000,1.50),('Shadow Legs',12000,1.75),('Void Arms',25000,2.00),
+    ('Eclipse Ascension',50000,2.50),('Sovereign Absolute',100000,3.50)
+]
+def buy_eclipse_upgrade():
+    global money,eclipse_upgrade_level
+    if not ultra_unit_unlocked or not any(t.unit_name=='Eclipse Sovereign' for t in towers):
+        say('Eclipse Sovereign must be fused and placed first!'); return
+    if eclipse_upgrade_level>=5: say('Eclipse Sovereign is already at maximum evolution!'); return
+    name,cost,mult=ECLIPSE_UPGRADES[eclipse_upgrade_level]
+    if money<cost: say(f'{name} costs {cost} gold!'); return
+    money-=cost; eclipse_upgrade_level+=1
+    for t in towers:
+        if t.unit_name=='Eclipse Sovereign':
+            t.damage=int(t.data['damage']*t.damage_mult*mult)
+            t.eclipse_upgrade_level=eclipse_upgrade_level
+    say(f'ECLIPSE EVOLUTION {eclipse_upgrade_level}/5: {name} unlocked!')
+
+def draw_eclipse_upgrade_menu():
+    overlay=pygame.Surface((WIDTH,HEIGHT),pygame.SRCALPHA); overlay.fill((5,2,18,232)); screen.blit(overlay,(0,0))
+    title=BIG.render('ECLIPSE SOVEREIGN — EVOLUTION',True,(205,100,255)); screen.blit(title,title.get_rect(center=(WIDTH//2,115)))
+    names=['Awakening','Shadow Legs','Void Arms','Eclipse Ascension','Sovereign Absolute']
+    descriptions=['Core awakening: stronger aura','Unlocks animated legs','Unlocks armored arms','Unlocks cosmic wings and extra halos','Unlocks ULTRA ability: Sovereign Rupture']
+    for i,(name,cost,mult) in enumerate(ECLIPSE_UPGRADES):
+        y=190+i*68; owned=i<eclipse_upgrade_level
+        col=(145,65,210) if owned else (45,32,62)
+        pygame.draw.rect(screen,col,pygame.Rect(205,y,600,54),border_radius=9)
+        pygame.draw.rect(screen,(220,160,255) if owned else (105,75,135),pygame.Rect(205,y,600,54),2,border_radius=9)
+        draw_text(f'{i+1}. {name}  '+('UNLOCKED' if owned else f'{cost:,} GOLD'),220,y+7,(240,215,255),FONT)
+        draw_text(descriptions[i],220,y+31,(190,170,220),SMALL)
+    next_cost=ECLIPSE_UPGRADES[eclipse_upgrade_level][1] if eclipse_upgrade_level<5 else 0
+    pygame.draw.rect(screen,(100,45,155) if eclipse_upgrade_level<5 else (40,40,50),eclipse_upgrade_buy_btn,border_radius=10)
+    pygame.draw.rect(screen,(220,175,255),eclipse_upgrade_buy_btn,2,border_radius=10)
+    label=f'BUY EVOLUTION {eclipse_upgrade_level+1} ({next_cost:,} GOLD)' if eclipse_upgrade_level<5 else 'MAX EVOLUTION — ULTRA UNLOCKED'
+    txt=FONT.render(label,True,WHITE); screen.blit(txt,txt.get_rect(center=eclipse_upgrade_buy_btn.center))
+    pygame.draw.rect(screen,(45,70,105),eclipse_upgrade_back_btn,border_radius=10); pygame.draw.rect(screen,(220,175,255),eclipse_upgrade_back_btn,2,border_radius=10)
+    txt=FONT.render('BACK TO GAME',True,WHITE); screen.blit(txt,txt.get_rect(center=eclipse_upgrade_back_btn.center))
+    pygame.display.flip()
 
 def draw_dark_knight_upgrade_menu():
     overlay=pygame.Surface((WIDTH,HEIGHT),pygame.SRCALPHA); overlay.fill((5,3,15,225)); screen.blit(overlay,(0,0))
@@ -882,6 +926,17 @@ class Tower:
                     particles.extend(Particle(e.x,e.y,(235,170,255)) for _ in range(5))
                 particles.extend(Particle(target.x,target.y,(255,235,255)) for _ in range(120))
                 say('ULTRA ABILITY: TOTAL ECLIPSE!',2.0)
+            # Evolution 5 unlocks Sovereign Rupture: a larger, stronger nova every 10 attacks.
+            if eclipse_upgrade_level>=5 and self.dk_attack_count%10==0:
+                radius=360
+                eclipse_effects.append(EclipseAttackEffect('eclipse',target.x,target.y,radius=radius,duration=2.0))
+                for e in list(enemies):
+                    if math.hypot(e.x-target.x,e.y-target.y)<=radius:
+                        e.hp-=int(base*10.0*(2.0 if e.boss else 1.0))
+                        e.frozen=max(e.frozen,1.1)
+                craters.append(Crater(target.x,target.y,base*2.0,radius,3.8))
+                particles.extend(Particle(target.x,target.y,random.choice([(80,5,150),(205,80,255),(240,220,255)])) for _ in range(150))
+                say('SOVEREIGN ABSOLUTE: RUPTURE!',2.2)
             self.cool=2.35
             if any(e.final_boss and math.hypot(e.x-self.x,e.y-self.y)<=205 for e in enemies): self.cool+=1.5
             return
@@ -965,6 +1020,28 @@ class Tower:
             pygame.draw.circle(screen,(80,220,255),(x,y-5),8,2)
             pygame.draw.circle(screen,(230,255,255),(x,y-5),4)
             pygame.draw.circle(screen,(190,255,255),(x,y-5),2)
+            # Progressive body evolution: legs at level 2, arms at level 3, wings at level 4.
+            evo=max(0,min(5,int(globals().get('eclipse_upgrade_level',0))))
+            if evo>=2:
+                gait=math.sin(self.anim_clock*9.0)*3
+                pygame.draw.polygon(screen,(8,3,20),[(x-8,y+18),(x-14,y+28),(x-12+gait,y+40),(x-3,y+40),(x-2,y+25)])
+                pygame.draw.polygon(screen,(8,3,20),[(x+8,y+18),(x+14,y+28),(x+12-gait,y+40),(x+3,y+40),(x+2,y+25)])
+                pygame.draw.lines(screen,(130,45,225),False,[(x-14,y+28),(x-12+gait,y+40),(x-3,y+40)],2)
+                pygame.draw.lines(screen,(130,45,225),False,[(x+14,y+28),(x+12-gait,y+40),(x+3,y+40)],2)
+            if evo>=3:
+                arm_sway=math.sin(self.anim_clock*4.0)*4
+                pygame.draw.polygon(screen,(7,2,18),[(x-18,y-16),(x-30,y-10),(x-34,y+7+arm_sway),(x-27,y+12+arm_sway),(x-20,y+3)])
+                pygame.draw.polygon(screen,(7,2,18),[(x+18,y-16),(x+30,y-10),(x+34,y+7-arm_sway),(x+27,y+12-arm_sway),(x+20,y+3)])
+                pygame.draw.circle(screen,(155,50,255),(x-32,y+9+int(arm_sway)),5)
+                pygame.draw.circle(screen,(155,50,255),(x+32,y+9-int(arm_sway)),5)
+            if evo>=4:
+                wing_wave=math.sin(self.anim_clock*3.2)*6
+                pygame.draw.polygon(screen,(12,3,28),[(x-12,y-12),(x-35,y-28),(x-48,y-16+wing_wave),(x-42,y+1),(x-30,y-5),(x-16,y+10)])
+                pygame.draw.polygon(screen,(12,3,28),[(x+12,y-12),(x+35,y-28),(x+48,y-16-wing_wave),(x+42,y+1),(x+30,y-5),(x+16,y+10)])
+                pygame.draw.lines(screen,(165,65,255),False,[(x-12,y-12),(x-35,y-28),(x-48,y-16+wing_wave),(x-42,y+1)],2)
+                pygame.draw.lines(screen,(165,65,255),False,[(x+12,y-12),(x+35,y-28),(x+48,y-16-wing_wave),(x+42,y+1)],2)
+            if evo>=5 and int(self.anim_clock*2)%2==0:
+                pygame.draw.circle(screen,(235,120,255),(x,y),int(58+4*math.sin(self.anim_clock*5)),2)
             # Four orbiting obsidian shards with violet edges.
             for shard in range(4):
                 ang=self.anim_clock*1.5+shard*math.tau/4
@@ -1314,6 +1391,7 @@ def draw_ui():
     pygame.draw.rect(screen,(110,45,70),sacrifice_btn,border_radius=5); pygame.draw.rect(screen,(255,120,150),sacrifice_btn,1,border_radius=5); draw_text(f'SACRIFICE 3 INFINITY | ESSENCE: {deep_dark_essence}',sacrifice_btn.x+7,sacrifice_btn.y+5,(255,175,190),SMALL)
     pygame.draw.rect(screen,(65,45,120),buy_dpd_luck_btn,border_radius=5); pygame.draw.rect(screen,(190,130,255),buy_dpd_luck_btn,1,border_radius=5); draw_text(f'DPD LUCK +5% / 1 ESS ({int(dpd_luck*100)}%)',buy_dpd_luck_btn.x+7,buy_dpd_luck_btn.y+5,(210,170,255),SMALL)
     pygame.draw.rect(screen,(75,30,115),dk_upgrade_menu_btn,border_radius=6); pygame.draw.rect(screen,(205,135,255),dk_upgrade_menu_btn,2,border_radius=6); draw_text('ASCENSIONS',dk_upgrade_menu_btn.x+8,dk_upgrade_menu_btn.y+6,(225,185,255),SMALL)
+    if ultra_unit_unlocked: pygame.draw.rect(screen,(75,25,125),eclipse_upgrade_menu_btn,border_radius=6); pygame.draw.rect(screen,(205,135,255),eclipse_upgrade_menu_btn,2,border_radius=6); draw_text('ECLIPSE EVOLUTIONS',eclipse_upgrade_menu_btn.x+8,eclipse_upgrade_menu_btn.y+6,(225,185,255),SMALL)
     if msg_time>0: draw_text(msg,20,96,GOLD)
     if selected:
         d=DATA[selected]; draw_text(f'SELECTED: {selected}',20,123,d['color']); draw_text(f'DMG {d["damage"]+damage_bonus} | RANGE {d["range"]}',20,146)
@@ -1499,7 +1577,7 @@ while running:
             if map_select_back.collidepoint(mx,my): state='menu'
             elif map_select_start.collidepoint(mx,my):
                 selected_map=map_menu_selection; PATH=MAPS[selected_map]['path']; map_enemy_mult=MAPS[selected_map]['enemy_mult']
-                money=300; base_hp=25; wave=0; kills=0; inventory={r:0 for r in RARITIES}; towers.clear(); enemies.clear(); bullets.clear(); particles.clear(); craters.clear(); eclipse_effects.clear(); wave_active=False; to_spawn=0; boss_wave=False; game_over=False; selected=None; damage_bonus=0; shop_level=0; roll_cost=50; permanent_luck=0.0; dpd_luck=0.0; deep_dark_essence=0; dk_upgrade_level=0; dd_ascensions={'Dark Knight':0,'Abyss Warden':0,'Void Monarch':0}; ultra_unit_unlocked=False; eclipse_fusion_tokens=0; booster_luck=0.0; booster_rolls_left=0; pending_towers=[]; pending_boosters=[]; booster_inventory={name:0 for name in BOOSTER_TYPES}; booster_towers.clear(); selected_booster=None; delete_mode=False; state='game'; say(f'New game started on {selected_map}!')
+                money=300; base_hp=25; wave=0; kills=0; inventory={r:0 for r in RARITIES}; towers.clear(); enemies.clear(); bullets.clear(); particles.clear(); craters.clear(); eclipse_effects.clear(); wave_active=False; to_spawn=0; boss_wave=False; game_over=False; selected=None; damage_bonus=0; shop_level=0; roll_cost=50; permanent_luck=0.0; dpd_luck=0.0; deep_dark_essence=0; dk_upgrade_level=0; dd_ascensions={'Dark Knight':0,'Abyss Warden':0,'Void Monarch':0}; ultra_unit_unlocked=False; eclipse_fusion_tokens=0; eclipse_upgrade_level=0; booster_luck=0.0; booster_rolls_left=0; pending_towers=[]; pending_boosters=[]; booster_inventory={name:0 for name in BOOSTER_TYPES}; booster_towers.clear(); selected_booster=None; delete_mode=False; state='game'; say(f'New game started on {selected_map}!')
             else:
                 picked=next((i for i,r in enumerate(map_select_buttons) if r.collidepoint(mx,my)),None)
                 if picked is not None: map_menu_selection=list(MAPS)[picked]
@@ -1510,10 +1588,17 @@ while running:
             elif 200<=my<=440 and mx<430: ascension_target=('Dark Knight','Abyss Warden','Void Monarch')[min(2,max(0,(my-225)//78))]; say(f'Selected {ascension_target} for ascension')
             elif dk_upgrade_buy_btn.collidepoint(mx,my): upgrade_dark_knight(ascension_target)
             elif dd_fusion_btn.collidepoint(mx,my): fuse_deep_dark_ascensions()
+        if state=='eclipse_upgrade' and event.type==pygame.MOUSEBUTTONDOWN:
+            mx,my=event.pos
+            if eclipse_upgrade_back_btn.collidepoint(mx,my): state='game'
+            elif eclipse_upgrade_buy_btn.collidepoint(mx,my): buy_eclipse_upgrade()
         if state=='game' and event.type==pygame.MOUSEBUTTONDOWN and not game_over:
             mx,my=event.pos
             if dk_upgrade_menu_btn.collidepoint(mx,my):
                 state='dk_upgrade'
+                continue
+            if ultra_unit_unlocked and eclipse_upgrade_menu_btn.collidepoint(mx,my):
+                state='eclipse_upgrade'
                 continue
             if speed_btn.collidepoint(mx,my):
                 game_speed=speed_levels[(speed_levels.index(game_speed)+1)%len(speed_levels)]
@@ -1624,4 +1709,13 @@ while running:
             for b in bullets: b.draw()
             for p in particles: p.draw()
             draw_ui(); draw_dark_knight_upgrade_menu()
+        elif state=='eclipse_upgrade':
+            draw_background()
+            for c in craters: c.draw()
+            for b in booster_towers: b.draw()
+            for t in towers: t.draw()
+            for e in enemies: e.draw()
+            for b in bullets: b.draw()
+            for p in particles: p.draw()
+            draw_ui(); draw_eclipse_upgrade_menu()
 pygame.quit()
